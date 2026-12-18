@@ -1,6 +1,6 @@
 # 天下疆域 Tianxia Atlas
 
-**繁體中文** · [简体中文](README.zh-CN.md) · [English](README.en.md)
+**繁體中文** · [简体中文](README.zh-CN.md) · [English](README.en.md) · [日本語](README.ja.md) · [Français](README.fr.md)
 
 天下疆域是一套**歷史疆域敘事數據與出圖工具**（前 403 年–1911 年），不是現代疆域、測繪或法定邊界數據。所有政權多邊形均標註 `narrative_only=true`，為歷史敘事示意圖。
 

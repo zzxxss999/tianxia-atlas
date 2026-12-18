@@ -1,6 +1,6 @@
 # Tianxia Atlas 天下疆域
 
-[繁體中文](README.md) · [简体中文](README.zh-CN.md) · **English**
+[繁體中文](README.md) · [简体中文](README.zh-CN.md) · **English** · [日本語](README.ja.md) · [Français](README.fr.md)
 
 Tianxia Atlas is a **historical narrative geography dataset and rendering toolkit** (403 BCE – 1911 CE). It is not modern territory, surveying, or legal boundary data. All polity polygons are marked `narrative_only=true` and serve as historical illustrations.
 
