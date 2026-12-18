@@ -95,6 +95,28 @@ def audit_polity_label_ownership(placements, polity_rings_map) -> dict:
     }
 
 
+def audit_continuous_motion_clips(bboxes, cam_boxes, margin_frac: float = 0.02, outside_pad: float = 12.0) -> dict:
+    """Check every output frame camera box against all static label bboxes for partial edge clipping."""
+    clip_frames = []
+    for fi, cbox in enumerate(cam_boxes):
+        sx_c, sy_c, ex_c, ey_c, sw_c, sh_c = cbox
+        mx, my = sw_c * margin_frac, sh_c * margin_frac
+        frame_clipped = False
+        for bb in bboxes:
+            inside = (bb[0] >= sx_c + mx and bb[2] <= ex_c - mx and bb[1] >= sy_c + my and bb[3] <= ey_c - my)
+            outside = (bb[2] <= sx_c - outside_pad or bb[0] >= ex_c + outside_pad or bb[3] <= sy_c - outside_pad or bb[1] >= ey_c + outside_pad)
+            if not (inside or outside):
+                frame_clipped = True
+                break
+        if frame_clipped:
+            clip_frames.append(fi)
+    return {
+        "checked_frame_count": len(cam_boxes),
+        "partial_label_clip_frames": len(clip_frames),
+        "clip_frame_indices": clip_frames,
+    }
+
+
 def load_dem_array():
     env_p = os.environ.get("GEO_DEM_PATH", "").strip()
     if env_p and pathlib.Path(env_p).exists():
@@ -158,7 +180,7 @@ def load_top_cities(mlon0, mlat0, mlon1, mlat1, exclude_id):
             picked.append((sl, nm, lon, lat))
     return picked
 
-def build_master_plate(mount: dict, dem_arr, plate_w=5120, plate_h=2880):
+def build_master_plate(mount: dict, dem_arr, plate_w=5120, plate_h=2880, dur: float = 4.0, fps: int = 30):
     lon0_t, lat0_t, lon1_t, lat1_t = mount["camera_bbox_lonlat"]
     cx, cy = (lon0_t + lon1_t) / 2.0, (lat0_t + lat1_t) / 2.0
     # Wide macro start framing shifted slightly SE so push-in pans AND zooms toward target
@@ -308,10 +330,6 @@ def build_master_plate(mount: dict, dem_arr, plate_w=5120, plate_h=2880):
     pm = mount["layers"]["place_marker"]
     tpx, tpy = proj(pm["lon"], pm["lat"])
 
-    def _ease_t(t_frac: float) -> float:
-        t_frac = max(0.0, min(1.0, t_frac))
-        return 4 * (t_frac ** 3) if t_frac < 0.5 else 1 - ((-2 * t_frac + 2) ** 3) / 2
-
     def _cam_box(u_val: float):
         z = 1.0 + 1.15 * u_val
         sw, sh = plate_w / z, plate_h / z
@@ -321,34 +339,26 @@ def build_master_plate(mount: dict, dem_arr, plate_w=5120, plate_h=2880):
         sy_c = max(0.0, min(plate_h - sh, cy_c - sh / 2.0))
         return (sx_c, sy_c, sx_c + sw, sy_c + sh, sw, sh)
 
+    n_frames = max(2, int(round(dur * fps)))
+    cam_boxes_all = [_cam_box(ease_in_out_cubic(fi / max(1, n_frames - 1))) for fi in range(n_frames)]
     check_timepoints = (0.0, 0.25, 0.50, 0.75, 1.0)
-    cam_boxes_5 = [_cam_box(_ease_t(t_f)) for t_f in check_timepoints]
-    head_box = cam_boxes_5[0]
-    tail_box = cam_boxes_5[-1]
+    head_box = cam_boxes_all[0]
+    tail_box = cam_boxes_all[-1]
 
     def _is_completely_inside(bb, cbox, margin_frac=0.025):
         sx_c, sy_c, ex_c, ey_c, sw_c, sh_c = cbox
         mx, my = sw_c * margin_frac, sh_c * margin_frac
         return (bb[0] >= sx_c + mx and bb[2] <= ex_c - mx and bb[1] >= sy_c + my and bb[3] <= ey_c - my)
 
-    def _is_completely_outside(bb, cbox, pad=12.0):
-        sx_c, sy_c, ex_c, ey_c, _, _ = cbox
-        return (bb[2] <= sx_c - pad or bb[0] >= ex_c + pad or bb[3] <= sy_c - pad or bb[1] >= ey_c + pad)
-
     def _is_edge_safe(bb):
-        # On head frame (t=0%): strictly inside safe margin; on t=25%, 50%, 75%, 100%: strictly inside OR strictly outside (zero edge straddling!)
-        if not _is_completely_inside(bb, head_box, margin_frac=0.02):
-            return False
-        for cbox in cam_boxes_5[1:]:
-            if not (_is_completely_inside(bb, cbox, margin_frac=0.03) or _is_completely_outside(bb, cbox, pad=12.0)):
-                return False
-        return True
+        # Continuous-motion zero-clip guarantee: static label MUST remain completely inside safe margin across ALL output frames (0..n_frames-1)!
+        return all(_is_completely_inside(bb, cbox, margin_frac=0.025) for cbox in cam_boxes_all)
 
     placed_bboxes = []
     def _intersects(b1, b2, pad=26):
         return not (b1[2] + pad < b2[0] or b2[2] + pad < b1[0] or b1[3] + pad < b2[1] or b2[3] + pad < b1[1])
 
-    # Reserve primary target pin + label bbox first (flip left if right side would clip any camera edge)
+    # Reserve primary target pin + label bbox first (flip left if right side would clip any frame edge)
     pin_w = int(td.textlength(pm["name"], font=f_pin))
     pin_lbl_x = int(tpx + 34)
     pin_bb = (int(tpx - 36), int(tpy - 42), int(tpx + 44 + pin_w), int(tpy + 44))
@@ -357,13 +367,10 @@ def build_master_plate(mount: dict, dem_arr, plate_w=5120, plate_h=2880):
         pin_bb = (int(tpx - 44 - pin_w), int(tpy - 42), int(tpx + 36), int(tpy + 44))
     placed_bboxes.append(pin_bb)
 
-    # Safe inner boxes for head & tail visibility intersection (NEVER clamp a label outside its own polity polygon!)
+    # Continuous-visibility safe box (tail viewport inner margin) — NEVER clamp a label outside its own polity polygon!
     tx0, ty0, tx1, ty1, tsw, tsh = tail_box
-    tsafe_x0, tsafe_x1 = tx0 + tsw * 0.04, tx1 - tsw * 0.04
-    tsafe_y0, tsafe_y1 = ty0 + tsh * 0.05, ty1 - tsh * 0.05
-    hx0, hy0, hx1, hy1, hsw, hsh = head_box
-    hsafe_x0, hsafe_x1 = hx0 + hsw * 0.03, hx1 - hsw * 0.03
-    hsafe_y0, hsafe_y1 = hy0 + hsh * 0.03, hy1 - hsh * 0.03
+    tsafe_x0, tsafe_x1 = tx0 + tsw * 0.035, tx1 - tsw * 0.035
+    tsafe_y0, tsafe_y1 = ty0 + tsh * 0.04, ty1 - tsh * 0.04
 
     polity_rings_map = {}
     for nm, poly_px, _ in polity_entries:
@@ -410,13 +417,10 @@ def build_master_plate(mount: dict, dem_arr, plate_w=5120, plate_h=2880):
     for nm, poly_px, all_verts in polity_entries:
         nw = int(td.textlength(nm, font=f_pol))
         nh = 112
-        # Priority 1: Interior of (own polity ∩ tail safe box) -> visible cleanly across all 5 checkpoints 0%..100%
+        # Only place static polity labels inside (own polity ∩ continuous-visibility safe box) verified across ALL output frames!
         choice = _search_interior_anchor(poly_px, all_verts, nw, nh, tsafe_x0, tsafe_y0, tsafe_x1, tsafe_y1)
-        # Priority 2: Interior of (own polity ∩ head safe box), strictly inside own polity & 5-timepoint edge-safe
         if choice is None:
-            choice = _search_interior_anchor(poly_px, all_verts, nw, nh, hsafe_x0, hsafe_y0, hsafe_x1, hsafe_y1)
-        if choice is None:
-            # Hide off-screen or overcrowded polity label rather than dragging it into another polity's territory!
+            # Hide polity label if it would exit the viewport mid-shot or leave its own polity!
             polity_overlaps_skipped += 1
             continue
         gx, gy, chosen_bb = choice
@@ -456,6 +460,7 @@ def build_master_plate(mount: dict, dem_arr, plate_w=5120, plate_h=2880):
     ).convert("RGB")
 
     ownership_audit = audit_polity_label_ownership(placed_polity_labels, polity_rings_map)
+    motion_audit = audit_continuous_motion_clips(placed_bboxes, cam_boxes_all, margin_frac=0.02, outside_pad=12.0)
     overlap_cnt = sum(1 for i in range(len(placed_bboxes)) for j in range(i + 1, len(placed_bboxes)) if _intersects(placed_bboxes[i], placed_bboxes[j], pad=0))
     edge_clip_cnt = sum(1 for bb in placed_bboxes if not _is_edge_safe(bb))
     return base_plate, ghost_plate, {
@@ -468,6 +473,8 @@ def build_master_plate(mount: dict, dem_arr, plate_w=5120, plate_h=2880):
         "label_overlap_count": overlap_cnt,
         "edge_clip_count": edge_clip_cnt,
         "edge_clip_timepoints": list(check_timepoints),
+        "checked_frame_count": motion_audit["checked_frame_count"],
+        "partial_label_clip_frames": motion_audit["partial_label_clip_frames"],
         "polity_overlaps_skipped": polity_overlaps_skipped,
         "city_overlaps_skipped": city_overlaps_skipped,
     }
@@ -489,6 +496,8 @@ def emit_filmkit_pkg(mount: dict, base_plate: Image.Image, ghost_plate: Image.Im
         "label_overlap_count": meta.get("label_overlap_count", 0),
         "edge_clip_count": meta.get("edge_clip_count", 0),
         "edge_clip_timepoints": meta.get("edge_clip_timepoints", [0.0, 0.25, 0.5, 0.75, 1.0]),
+        "checked_frame_count": meta.get("checked_frame_count", 120),
+        "partial_label_clip_frames": meta.get("partial_label_clip_frames", 0),
         "polity_overlaps_skipped": meta.get("polity_overlaps_skipped", 0),
         "city_overlaps_skipped": meta.get("city_overlaps_skipped", 0),
         "vui_lock": "yuv420p+bt709(space/prim/trc)+tv+faststart",
@@ -578,7 +587,7 @@ def main():
 
     mount = json.loads(pathlib.Path(args.mount).read_text(encoding="utf-8"))
     dem_arr, dem_src = load_dem_array()
-    base_plate, ghost_plate, meta = build_master_plate(mount, dem_arr)
+    base_plate, ghost_plate, meta = build_master_plate(mount, dem_arr, dur=args.dur, fps=args.fps)
     film_html = emit_filmkit_pkg(mount, base_plate, ghost_plate, meta, pathlib.Path(args.filmkit_pkg_dir), args.dur)
     out = {"ok": True, "dem_source": dem_src, "filmkit_html": str(film_html)}
     if args.render_mp4:

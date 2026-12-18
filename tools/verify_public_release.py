@@ -233,7 +233,7 @@ with tempfile.TemporaryDirectory() as td:
                 if not data.get("text_layout_audit", {}).get("zero_truncation_verified", False):
                     ERRORS.append(f"truncation check failed in {mf.name}")
 
-    # Test ALL 6 example_mount_*.json presets (default mount tested without --mount for 1004)
+    # Test ALL 6 example_mount_*.json presets at full 120-frame camera trajectory (default 4.0s @ 30fps)
     for mp in example_mounts:
         tag = mp.stem.replace("example_mount_", "")
         pkg_dir = Path(td) / f"filmkit_{tag}"
@@ -243,8 +243,6 @@ with tempfile.TemporaryDirectory() as td:
         ]
         if mp.name != "example_mount_1004_chanyuan.json":
             cmd_fb += ["--mount", str(mp)]
-        elif shutil.which("ffmpeg"):
-            cmd_fb += ["--render-mp4", str(Path(td) / "smoke.mp4"), "--dur", "0.3", "--fps", "10"]
         r_fb = subprocess.run(cmd_fb, cwd=str(ROOT), env=env, capture_output=True, text=True, encoding="utf-8")
         if r_fb.returncode != 0 or not (pkg_dir / "film.html").exists():
             ERRORS.append(f"mount_to_filmkit failed ({tag}): rc={r_fb.returncode} err={r_fb.stderr[:160]}")
@@ -253,12 +251,14 @@ with tempfile.TemporaryDirectory() as td:
             ov = spec_d.get("label_overlap_count", -1)
             ec = spec_d.get("edge_clip_count", -1)
             out_pol = spec_d.get("label_outside_own_polity_count", -1)
-            tps = spec_d.get("edge_clip_timepoints", [])
+            cfc = spec_d.get("checked_frame_count", -1)
+            plcf = spec_d.get("partial_label_clip_frames", -1)
             bridge_summary[tag] = {
                 "outside_own_polity": out_pol,
                 "overlaps": ov,
                 "edge_clips": ec,
-                "edge_clip_timepoints": tps,
+                "checked_frame_count": cfc,
+                "partial_label_clip_frames": plcf,
                 "polities": spec_d.get("polity_labels_rendered", []),
             }
             if out_pol != 0:
@@ -266,12 +266,26 @@ with tempfile.TemporaryDirectory() as td:
             if ov != 0:
                 ERRORS.append(f"Non-zero label overlaps ({ov}) in {tag}")
             if ec != 0:
-                ERRORS.append(f"Non-zero 5-timepoint edge clips ({ec}) in {tag}")
-            if len(tps) < 5:
-                ERRORS.append(f"Expected 5 edge-clip timepoints in {tag}, got {tps}")
+                ERRORS.append(f"Non-zero edge clips ({ec}) in {tag}")
+            if cfc != 120:
+                ERRORS.append(f"Expected checked_frame_count=120 in {tag}, got {cfc}")
+            if plcf != 0:
+                ERRORS.append(f"Non-zero partial_label_clip_frames ({plcf}) in {tag}")
 
-# 6. Negative spatial-misplacement self-test (synthetic misplaced label MUST be caught!)
+    # Quick MP4 encode smoke check if ffmpeg is available
+    if shutil.which("ffmpeg"):
+        smoke_pkg = Path(td) / "filmkit_smoke_mp4"
+        r_mp4 = subprocess.run(
+            [sys.executable, "-B", str(ROOT / "examples" / "filmkit_bridge" / "mount_to_filmkit.py"),
+             "--filmkit-pkg-dir", str(smoke_pkg), "--render-mp4", str(Path(td) / "smoke.mp4"), "--dur", "0.3", "--fps", "10"],
+            cwd=str(ROOT), env=env, capture_output=True, text=True, encoding="utf-8",
+        )
+        if r_mp4.returncode != 0 or not (Path(td) / "smoke.mp4").exists():
+            ERRORS.append(f"mount_to_filmkit smoke MP4 failed: rc={r_mp4.returncode}")
+
+# 6. Negative spatial-misplacement & 1449 frame-51 continuous-motion regression self-tests
 spatial_neg_pass = False
+motion_neg_pass = False
 try:
     sys.path.insert(0, str(ROOT / "examples" / "filmkit_bridge"))
     import mount_to_filmkit as _mtf
@@ -281,8 +295,33 @@ try:
     spatial_neg_pass = (_res_bad["label_outside_own_polity_count"] == 1 and _res_ok["label_outside_own_polity_count"] == 0)
     if not spatial_neg_pass:
         ERRORS.append(f"Spatial misplacement negative self-test failed: bad={_res_bad}, ok={_res_ok}")
+
+    # 1449 Datong frame-51 negative regression test: historical clipped Jurchen bbox [3651, 441, 4321, 553] MUST be caught at frame 51
+    _m1449 = json.loads((ROOT / "examples" / "example_mount_1449_datong.json").read_text(encoding="utf-8"))
+    _lon0_t, _lat0_t, _lon1_t, _lat1_t = _m1449["camera_bbox_lonlat"]
+    _cx_t, _cy_t = (_lon0_t + _lon1_t) / 2.0, (_lat0_t + _lat1_t) / 2.0
+    _hh = max(8.5, (_lat1_t - _lat0_t) * 1.15)
+    _hw = _hh * (16.0 / 9.0) / __import__("math").cos(__import__("math").radians(_cy_t))
+    _mlon0, _mlon1 = max(_mtf.LON_MIN, _cx_t - _hw), min(_mtf.LON_MAX, _cx_t + _hw)
+    _mlat0, _mlat1 = max(_mtf.LAT_MIN, _cy_t - _hh), min(_mtf.LAT_MAX, _cy_t + _hh)
+    _pw, _ph = 5120, 2880
+    _pm = _m1449["layers"]["place_marker"]
+    _tpx = (_pm["lon"] - _mlon0) / (_mlon1 - _mlon0) * _pw
+    _tpy = _ph - (_pm["lat"] - _mlat0) / (_mlat1 - _mlat0) * _ph
+    _boxes_120 = []
+    for _fi in range(120):
+        _u = _mtf.ease_in_out_cubic(_fi / 119.0)
+        _z = 1.0 + 1.15 * _u
+        _sw, _sh = _pw / _z, _ph / _z
+        _sx = max(0.0, min(_pw - _sw, (_pw * 0.58 * (1.0 - _u) + _tpx * _u) - _sw / 2.0))
+        _sy = max(0.0, min(_ph - _sh, (_ph * 0.56 * (1.0 - _u) + _tpy * _u) - _sh / 2.0))
+        _boxes_120.append((_sx, _sy, _sx + _sw, _sy + _sh, _sw, _sh))
+    _m_bad = _mtf.audit_continuous_motion_clips([(3651, 441, 4321, 553)], _boxes_120)
+    motion_neg_pass = (_m_bad["checked_frame_count"] == 120 and _m_bad["partial_label_clip_frames"] > 0 and 51 in _m_bad["clip_frame_indices"])
+    if not motion_neg_pass:
+        ERRORS.append(f"1449 frame-51 continuous-motion negative regression test failed: {_m_bad}")
 except Exception as _e:
-    ERRORS.append(f"Spatial misplacement negative self-test exception: {_e}")
+    ERRORS.append(f"Spatial/motion negative self-test exception: {_e}")
 
 print(json.dumps({
     "public_release_v0_8_pass": len(ERRORS) == 0,
@@ -292,6 +331,7 @@ print(json.dumps({
     "sha256_verified_files": sha_verified,
     "negative_self_test_pass": neg_pass,
     "spatial_negative_self_test_pass": spatial_neg_pass,
+    "motion_negative_self_test_pass": motion_neg_pass,
     "atlas_features_count": len(top_ids),
     "coord_map_rows": coord_rows,
     "bridge_presets_checked": len(bridge_summary),
