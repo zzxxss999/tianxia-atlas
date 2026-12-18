@@ -252,11 +252,37 @@ with tempfile.TemporaryDirectory() as td:
             spec_d = json.loads((pkg_dir / "filmkit_shot_spec.json").read_text(encoding="utf-8"))
             ov = spec_d.get("label_overlap_count", -1)
             ec = spec_d.get("edge_clip_count", -1)
-            bridge_summary[tag] = {"overlaps": ov, "edge_clips": ec, "polities": spec_d.get("polity_labels_rendered", [])}
+            out_pol = spec_d.get("label_outside_own_polity_count", -1)
+            tps = spec_d.get("edge_clip_timepoints", [])
+            bridge_summary[tag] = {
+                "outside_own_polity": out_pol,
+                "overlaps": ov,
+                "edge_clips": ec,
+                "edge_clip_timepoints": tps,
+                "polities": spec_d.get("polity_labels_rendered", []),
+            }
+            if out_pol != 0:
+                ERRORS.append(f"Non-zero polity label spatial misplacement ({out_pol}) in {tag}")
             if ov != 0:
                 ERRORS.append(f"Non-zero label overlaps ({ov}) in {tag}")
             if ec != 0:
-                ERRORS.append(f"Non-zero post-camera edge clips ({ec}) in {tag}")
+                ERRORS.append(f"Non-zero 5-timepoint edge clips ({ec}) in {tag}")
+            if len(tps) < 5:
+                ERRORS.append(f"Expected 5 edge-clip timepoints in {tag}, got {tps}")
+
+# 6. Negative spatial-misplacement self-test (synthetic misplaced label MUST be caught!)
+spatial_neg_pass = False
+try:
+    sys.path.insert(0, str(ROOT / "examples" / "filmkit_bridge"))
+    import mount_to_filmkit as _mtf
+    _test_rings = {"TibetTest": [([(100.0, 1200.0), (520.0, 1200.0), (520.0, 1800.0), (100.0, 1800.0)], [])]}
+    _res_bad = _mtf.audit_polity_label_ownership([{"polity": "TibetTest", "center_px": [2680.0, 1450.0]}], _test_rings)
+    _res_ok = _mtf.audit_polity_label_ownership([{"polity": "TibetTest", "center_px": [310.0, 1500.0]}], _test_rings)
+    spatial_neg_pass = (_res_bad["label_outside_own_polity_count"] == 1 and _res_ok["label_outside_own_polity_count"] == 0)
+    if not spatial_neg_pass:
+        ERRORS.append(f"Spatial misplacement negative self-test failed: bad={_res_bad}, ok={_res_ok}")
+except Exception as _e:
+    ERRORS.append(f"Spatial misplacement negative self-test exception: {_e}")
 
 print(json.dumps({
     "public_release_v0_8_pass": len(ERRORS) == 0,
@@ -265,6 +291,7 @@ print(json.dumps({
     "scanned_npz_keys": scanned_npz,
     "sha256_verified_files": sha_verified,
     "negative_self_test_pass": neg_pass,
+    "spatial_negative_self_test_pass": spatial_neg_pass,
     "atlas_features_count": len(top_ids),
     "coord_map_rows": coord_rows,
     "bridge_presets_checked": len(bridge_summary),

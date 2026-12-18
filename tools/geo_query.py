@@ -637,7 +637,10 @@ def render_wargame_png(result: dict, out_png: pathlib.Path, aspect="16:9_hd"):
                             best_d, best_pt = d, (px_c, py_c)
             if best_pt:
                 cx, cy = best_pt
-        return (max(70, min(width - 140, cx)), max(210, min(height - 110, cy)))
+        clamped = (max(70, min(width - 140, cx)), max(210, min(height - 110, cy)))
+        if not _pt_in_poly(clamped[0], clamped[1], best_ring):
+            return None
+        return clamped
 
     pol_labels = []
     pol_label_coords = []

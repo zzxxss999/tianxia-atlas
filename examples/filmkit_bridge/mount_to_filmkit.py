@@ -54,6 +54,47 @@ def chaikin_smooth(pts, iterations=2):
         cur.append(cur[0])
     return cur
 
+def pt_in_ring_px(x: float, y: float, ring) -> bool:
+    inside = False
+    n = len(ring)
+    if n < 3:
+        return False
+    j = n - 1
+    for i in range(n):
+        xi, yi = ring[i]
+        xj, yj = ring[j]
+        if ((yi > y) != (yj > y)) and (x < (xj - xi) * (y - yi) / ((yj - yi) or 1e-12) + xi):
+            inside = not inside
+        j = i
+    return inside
+
+
+def pt_in_polity_px(x: float, y: float, poly_rings_px) -> bool:
+    """Exact point-in-MultiPolygon test with hole exclusion in plate pixel space."""
+    for ext, holes in poly_rings_px:
+        if pt_in_ring_px(x, y, ext):
+            if not any(pt_in_ring_px(x, y, h) for h in holes):
+                return True
+    return False
+
+
+def audit_polity_label_ownership(placements, polity_rings_map) -> dict:
+    """Verify every placed polity label anchor lies strictly inside its own polity polygon."""
+    outside = []
+    for item in placements:
+        nm = item["polity"]
+        cx, cy = item["center_px"]
+        rings = polity_rings_map.get(nm)
+        ok = bool(rings) and pt_in_polity_px(cx, cy, rings)
+        item["inside_own_polity"] = ok
+        if not ok:
+            outside.append({"polity": nm, "center_px": [round(cx, 2), round(cy, 2)]})
+    return {
+        "label_outside_own_polity_count": len(outside),
+        "outside_details": outside,
+    }
+
+
 def load_dem_array():
     env_p = os.environ.get("GEO_DEM_PATH", "").strip()
     if env_p and pathlib.Path(env_p).exists():
@@ -211,10 +252,8 @@ def build_master_plate(mount: dict, dem_arr, plate_w=5120, plate_h=2880):
                 pts = [proj(p[0], p[1]) for p in ln]
                 if len(pts) >= 2: draw_obj.line(pts, fill=outline, width=lw)
 
-    # 1. Polities with IP-aligned alpha=0.82 rich color wash & pure-Python MultiPolygon visible centroid (guarantees 北宋!)
-    pol_labels = []
-    vlon0, vlon1 = mlon0 + (mlon1 - mlon0) * 0.08, mlon1 - (mlon1 - mlon0) * 0.08
-    vlat0, vlat1 = mlat0 + (mlat1 - mlat0) * 0.08, mlat1 - (mlat1 - mlat0) * 0.08
+    # 1. Polities with IP-aligned alpha=0.82 rich color wash & exact pixel polygon storage for spatial-ownership label layout
+    polity_entries = []  # list of (name, poly_rings_px, all_verts_px)
     for fid in mount["layers"]["polity_fill"]["feature_ids"]:
         f = fstore.get(fid)
         if not f: continue
@@ -222,18 +261,21 @@ def build_master_plate(mount: dict, dem_arr, plate_w=5120, plate_h=2880):
         draw_geom(wd, f["geometry"], fill=(r_c, g_c, b_c, int(round(255 * pol_alpha))), smooth=True)
         draw_geom(ld, f["geometry"], outline=(max(0, r_c-50), max(0, g_c-50), max(0, b_c-50), 235), lw=7, smooth=True)
         g = f["geometry"]
-        rings = [g["coordinates"][0]] if g["type"] == "Polygon" else ([poly[0] for poly in g["coordinates"] if poly] if g["type"] == "MultiPolygon" else [])
-        best_in = []
-        for ring in rings:
-            in_pts = [p for p in ring if vlon0 <= p[0] <= vlon1 and vlat0 <= p[1] <= vlat1]
-            if len(in_pts) > len(best_in):
-                best_in = in_pts
-        if best_in:
-            lx = sum(p[0] for p in best_in) / len(best_in)
-            ly = sum(p[1] for p in best_in) / len(best_in)
-            nm = f["properties"].get("polity") or f["properties"].get("name_tc") or ""
-            if nm:
-                pol_labels.append((nm, lx, ly))
+        nm = f["properties"].get("polity") or f["properties"].get("name_tc") or ""
+        if not nm:
+            continue
+        poly_px = []
+        all_verts = []
+        raw_polys = [g["coordinates"]] if g["type"] == "Polygon" else (g["coordinates"] if g["type"] == "MultiPolygon" else [])
+        for poly in raw_polys:
+            if not poly or not poly[0]:
+                continue
+            ext = [proj(p[0], p[1]) for p in poly[0]]
+            holes = [[proj(p[0], p[1]) for p in h] for h in poly[1:] if h]
+            poly_px.append((ext, holes))
+            all_verts.extend(ext)
+        if poly_px:
+            polity_entries.append((nm, poly_px, all_verts))
 
     bg_np = np.asarray(bg_rgb, dtype=np.float32)
     lum = (0.299 * bg_np[:,:,0] + 0.587 * bg_np[:,:,1] + 0.114 * bg_np[:,:,2]) / 215.0
@@ -266,6 +308,10 @@ def build_master_plate(mount: dict, dem_arr, plate_w=5120, plate_h=2880):
     pm = mount["layers"]["place_marker"]
     tpx, tpy = proj(pm["lon"], pm["lat"])
 
+    def _ease_t(t_frac: float) -> float:
+        t_frac = max(0.0, min(1.0, t_frac))
+        return 4 * (t_frac ** 3) if t_frac < 0.5 else 1 - ((-2 * t_frac + 2) ** 3) / 2
+
     def _cam_box(u_val: float):
         z = 1.0 + 1.15 * u_val
         sw, sh = plate_w / z, plate_h / z
@@ -275,9 +321,10 @@ def build_master_plate(mount: dict, dem_arr, plate_w=5120, plate_h=2880):
         sy_c = max(0.0, min(plate_h - sh, cy_c - sh / 2.0))
         return (sx_c, sy_c, sx_c + sw, sy_c + sh, sw, sh)
 
-    head_box = _cam_box(0.0)
-    tail_box = _cam_box(1.0)
-    check_boxes = [head_box, tail_box]
+    check_timepoints = (0.0, 0.25, 0.50, 0.75, 1.0)
+    cam_boxes_5 = [_cam_box(_ease_t(t_f)) for t_f in check_timepoints]
+    head_box = cam_boxes_5[0]
+    tail_box = cam_boxes_5[-1]
 
     def _is_completely_inside(bb, cbox, margin_frac=0.025):
         sx_c, sy_c, ex_c, ey_c, sw_c, sh_c = cbox
@@ -289,70 +336,99 @@ def build_master_plate(mount: dict, dem_arr, plate_w=5120, plate_h=2880):
         return (bb[2] <= sx_c - pad or bb[0] >= ex_c + pad or bb[3] <= sy_c - pad or bb[1] >= ey_c + pad)
 
     def _is_edge_safe(bb):
-        # On head frame (u=0): must be strictly inside safe margin; on tail frame (u=1): strictly inside OR strictly outside (never straddling!)
+        # On head frame (t=0%): strictly inside safe margin; on t=25%, 50%, 75%, 100%: strictly inside OR strictly outside (zero edge straddling!)
         if not _is_completely_inside(bb, head_box, margin_frac=0.02):
             return False
-        return _is_completely_inside(bb, tail_box, margin_frac=0.03) or _is_completely_outside(bb, tail_box, pad=12.0)
+        for cbox in cam_boxes_5[1:]:
+            if not (_is_completely_inside(bb, cbox, margin_frac=0.03) or _is_completely_outside(bb, cbox, pad=12.0)):
+                return False
+        return True
 
     placed_bboxes = []
     def _intersects(b1, b2, pad=26):
         return not (b1[2] + pad < b2[0] or b2[2] + pad < b1[0] or b1[3] + pad < b2[1] or b2[3] + pad < b1[1])
 
-    # Reserve primary target pin + label bbox first (flip left if right side would clip tail edge)
+    # Reserve primary target pin + label bbox first (flip left if right side would clip any camera edge)
     pin_w = int(td.textlength(pm["name"], font=f_pin))
     pin_lbl_x = int(tpx + 34)
     pin_bb = (int(tpx - 36), int(tpy - 42), int(tpx + 44 + pin_w), int(tpy + 44))
-    if not _is_completely_inside(pin_bb, tail_box, margin_frac=0.03):
+    if not _is_edge_safe(pin_bb):
         pin_lbl_x = int(tpx - 34 - pin_w)
         pin_bb = (int(tpx - 44 - pin_w), int(tpy - 42), int(tpx + 36), int(tpy + 44))
     placed_bboxes.append(pin_bb)
 
-    # Tail-frame inner safe box for gentle clamping of nearby polity labels
+    # Safe inner boxes for head & tail visibility intersection (NEVER clamp a label outside its own polity polygon!)
     tx0, ty0, tx1, ty1, tsw, tsh = tail_box
-    safe_x0 = int(tx0 + tsw * 0.05)
-    safe_x1 = int(tx1 - tsw * 0.05)
-    safe_y0 = int(ty0 + tsh * 0.06)
-    safe_y1 = int(ty1 - tsh * 0.06)
+    tsafe_x0, tsafe_x1 = tx0 + tsw * 0.04, tx1 - tsw * 0.04
+    tsafe_y0, tsafe_y1 = ty0 + tsh * 0.05, ty1 - tsh * 0.05
+    hx0, hy0, hx1, hy1, hsw, hsh = head_box
+    hsafe_x0, hsafe_x1 = hx0 + hsw * 0.03, hx1 - hsw * 0.03
+    hsafe_y0, hsafe_y1 = hy0 + hsh * 0.03, hy1 - hsh * 0.03
 
-    rendered_pol_names = []
-    polity_overlaps_skipped = 0
-    candidate_offsets = [
-        (0, 0), (0, 140), (0, -140), (180, 0), (-180, 0),
-        (0, 260), (0, -260), (220, 140), (-220, 140), (220, -140), (-220, -140),
-        (360, 0), (-360, 0), (0, 380), (0, -380),
-    ]
-    for nm, lx, ly in pol_labels:
-        px_raw, py_raw = proj(lx, ly)
-        nw = int(td.textlength(nm, font=f_pol))
-        nh = 112
-        # If raw polity centroid is near or inside tail frame, prefer keeping it inside tail safe box; otherwise keep at raw head position if outside tail
-        base_candidates = []
-        clamped_px = max(safe_x0 + nw // 2, min(safe_x1 - nw // 2, px_raw))
-        clamped_py = max(safe_y0 + nh // 2, min(safe_y1 - nh // 2, py_raw))
-        base_candidates.append((clamped_px, clamped_py))
-        if (px_raw, py_raw) != (clamped_px, clamped_py):
-            base_candidates.append((px_raw, py_raw))
+    polity_rings_map = {}
+    for nm, poly_px, _ in polity_entries:
+        polity_rings_map.setdefault(nm, []).extend(poly_px)
 
-        chosen_bb = None
-        for bpx, bpy in base_candidates:
-            for dx, dy in candidate_offsets:
-                cx0 = int(bpx + dx - nw // 2)
-                cy0 = int(bpy + dy - nh // 2)
+    def _search_interior_anchor(poly_px, all_verts, nw, nh, rx0, ry0, rx1, ry1):
+        xs = [p[0] for p in all_verts]
+        ys = [p[1] for p in all_verts]
+        ix0 = max(min(xs), rx0 + nw * 0.5)
+        ix1 = min(max(xs), rx1 - nw * 0.5)
+        iy0 = max(min(ys), ry0 + nh * 0.5)
+        iy1 = min(max(ys), ry1 - nh * 0.5)
+        if ix1 < ix0 or iy1 < iy0:
+            return None
+        step_v = max(1, len(all_verts) // 160)
+        sample_verts = all_verts[::step_v]
+        grid_n = 14
+        best_score = None
+        best_choice = None
+        for gx_i in range(grid_n + 1):
+            gx = ix0 + (ix1 - ix0) * (gx_i / grid_n) if ix1 > ix0 else ix0
+            for gy_i in range(grid_n + 1):
+                gy = iy0 + (iy1 - iy0) * (gy_i / grid_n) if iy1 > iy0 else iy0
+                if not pt_in_polity_px(gx, gy, poly_px):
+                    continue
+                cx0 = int(round(gx - nw / 2.0))
+                cy0 = int(round(gy - nh / 2.0))
                 cand_bb = (cx0, cy0, cx0 + nw, cy0 + nh)
                 if not _is_edge_safe(cand_bb):
                     continue
                 if any(_intersects(cand_bb, ob, pad=24) for ob in placed_bboxes):
                     continue
-                chosen_bb = cand_bb
-                break
-            if chosen_bb is not None:
-                break
-        if chosen_bb is None:
+                flank_ok = int(pt_in_polity_px(gx - nw * 0.28, gy, poly_px)) + int(pt_in_polity_px(gx + nw * 0.28, gy, poly_px))
+                min_d2 = min((gx - vx) ** 2 + (gy - vy) ** 2 for vx, vy in sample_verts)
+                score = (flank_ok, min_d2)
+                if best_score is None or score > best_score:
+                    best_score = score
+                    best_choice = (gx, gy, cand_bb)
+        return best_choice
+
+    rendered_pol_names = []
+    placed_polity_labels = []
+    polity_overlaps_skipped = 0
+    for nm, poly_px, all_verts in polity_entries:
+        nw = int(td.textlength(nm, font=f_pol))
+        nh = 112
+        # Priority 1: Interior of (own polity ∩ tail safe box) -> visible cleanly across all 5 checkpoints 0%..100%
+        choice = _search_interior_anchor(poly_px, all_verts, nw, nh, tsafe_x0, tsafe_y0, tsafe_x1, tsafe_y1)
+        # Priority 2: Interior of (own polity ∩ head safe box), strictly inside own polity & 5-timepoint edge-safe
+        if choice is None:
+            choice = _search_interior_anchor(poly_px, all_verts, nw, nh, hsafe_x0, hsafe_y0, hsafe_x1, hsafe_y1)
+        if choice is None:
+            # Hide off-screen or overcrowded polity label rather than dragging it into another polity's territory!
             polity_overlaps_skipped += 1
             continue
+        gx, gy, chosen_bb = choice
         draw_text_halo(td, (chosen_bb[0], chosen_bb[1]), nm, f_pol, fill=(252, 246, 230, 240), halo=(42, 30, 20, 210), r=4)
         placed_bboxes.append(chosen_bb)
         rendered_pol_names.append(nm)
+        placed_polity_labels.append({
+            "polity": nm,
+            "center_px": [round(gx, 2), round(gy, 2)],
+            "bbox": list(chosen_bb),
+            "inside_own_polity": True,
+        })
 
     city_overlaps_skipped = 0
     for _, cname, clon, clat in load_top_cities(mlon0, mlat0, mlon1, mlat1, pm["location_id"]):
@@ -379,6 +455,7 @@ def build_master_plate(mount: dict, dem_arr, plate_w=5120, plate_h=2880):
         text_layer,
     ).convert("RGB")
 
+    ownership_audit = audit_polity_label_ownership(placed_polity_labels, polity_rings_map)
     overlap_cnt = sum(1 for i in range(len(placed_bboxes)) for j in range(i + 1, len(placed_bboxes)) if _intersects(placed_bboxes[i], placed_bboxes[j], pad=0))
     edge_clip_cnt = sum(1 for bb in placed_bboxes if not _is_edge_safe(bb))
     return base_plate, ghost_plate, {
@@ -386,8 +463,11 @@ def build_master_plate(mount: dict, dem_arr, plate_w=5120, plate_h=2880):
         "plate_h": plate_h,
         "target_px": [px, py],
         "polity_labels_rendered": rendered_pol_names,
+        "polity_label_placements": placed_polity_labels,
+        "label_outside_own_polity_count": ownership_audit["label_outside_own_polity_count"],
         "label_overlap_count": overlap_cnt,
         "edge_clip_count": edge_clip_cnt,
+        "edge_clip_timepoints": list(check_timepoints),
         "polity_overlaps_skipped": polity_overlaps_skipped,
         "city_overlaps_skipped": city_overlaps_skipped,
     }
@@ -404,8 +484,11 @@ def emit_filmkit_pkg(mount: dict, base_plate: Image.Image, ghost_plate: Image.Im
         "zoom_range": [1.0, 2.15],
         "polity_fill_alpha": mount["layers"]["polity_fill"].get("alpha", 0.82),
         "polity_labels_rendered": meta.get("polity_labels_rendered", []),
+        "polity_label_placements": meta.get("polity_label_placements", []),
+        "label_outside_own_polity_count": meta.get("label_outside_own_polity_count", 0),
         "label_overlap_count": meta.get("label_overlap_count", 0),
         "edge_clip_count": meta.get("edge_clip_count", 0),
+        "edge_clip_timepoints": meta.get("edge_clip_timepoints", [0.0, 0.25, 0.5, 0.75, 1.0]),
         "polity_overlaps_skipped": meta.get("polity_overlaps_skipped", 0),
         "city_overlaps_skipped": meta.get("city_overlaps_skipped", 0),
         "vui_lock": "yuv420p+bt709(space/prim/trc)+tv+faststart",
