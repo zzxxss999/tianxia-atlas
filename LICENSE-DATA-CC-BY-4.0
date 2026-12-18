@@ -1,0 +1,12 @@
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+
+All open-layer (L0) geospatial datasets, tables, and sample outputs in `data/`
+and `examples/` are licensed under the Creative Commons Attribution 4.0
+International License (CC BY 4.0).
+
+Full legal text:
+https://creativecommons.org/licenses/by/4.0/legalcode
+
+Recommended Attribution (requested editorial best practice, not an additional legal restriction):
+- Credit: "Source: Tianxia Atlas (CC BY 4.0)" / "來源：天下疆域（CC BY 4.0）"
+- Editorial clarity: Please keep the `narrative_only` indicator when displaying macro historical polity polygons so viewers understand they are schematic narrative maps rather than cadastral boundaries.

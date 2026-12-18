@@ -1,0 +1,75 @@
+{
+  "schema": "historical_geo_mount_v1",
+  "license": "CC-BY-4.0",
+  "atlas_version": "v0.6.0",
+  "query": {
+    "year": 1141,
+    "place": "臨安",
+    "ghost_prev": 1126,
+    "entity_id": null,
+    "person": null
+  },
+  "camera_bbox_lonlat": [
+    114.17,
+    25.74,
+    126.17,
+    34.74
+  ],
+  "snapshot_id": "s_1141",
+  "snapshot_year": 1141,
+  "snapshot_year_delta": 0,
+  "snapshot_year_warning": null,
+  "layers": {
+    "polity_fill": {
+      "alpha": 0.82,
+      "narrative_only": true,
+      "license": "CC-BY-4.0",
+      "feature_ids": [
+        "dem_1141_POL:southern_song",
+        "dem_1141_POL:jin",
+        "dem_1141_POL:western_xia"
+      ],
+      "geojson_relpath": "data/atlas_features.geojson"
+    },
+    "provinces_overlay": {
+      "enabled": false,
+      "era": null,
+      "narrative_only": true,
+      "license": "CC-BY-4.0",
+      "geojson_relpath": "data/provinces_first_level.geojson"
+    },
+    "ghost_boundary_transition": {
+      "enabled": true,
+      "prev_snapshot_id": "s_1126",
+      "prev_snapshot_year": 1126,
+      "prev_feature_ids": [
+        "dem_1126_POL:northern_song",
+        "dem_1126_POL:jin",
+        "dem_1126_POL:western_xia"
+      ],
+      "style": "vermilion_dashed_diff"
+    },
+    "hydrology_mainstems": {
+      "era_id": "h4_ssong_qingmid",
+      "geojson_relpath": "data/hydrology_mainstems.geojson"
+    },
+    "place_marker": {
+      "location_id": "L:linan",
+      "name": "臨安",
+      "lon": 120.168,
+      "lat": 30.238,
+      "precision_class": "A_curated",
+      "screen_assertable": true,
+      "line_style": "solid_assertable",
+      "badge_required": false,
+      "place_polity_binding": "南宋",
+      "place_polity_binding_year": 1141
+    }
+  },
+  "dem_status": {
+    "dem_available": true,
+    "dem_source_detected": "bundled_015deg_npz",
+    "dem_rendered": false,
+    "rendered_png": null
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "version": "v0.3.0",
+  "license": "CC-BY-4.0",
+  "count": 17,
+  "items": [
+    {
+      "location_id": "L:yangzhou",
+      "quarantined_name": "陽周",
+      "false_homophone": "揚州",
+      "slices": 481
+    },
+    {
+      "location_id": "L:xizhou",
+      "quarantined_name": "西周（地）",
+      "false_homophone": "西州",
+      "slices": 56
+    },
+    {
+      "location_id": "L:gaoyou",
+      "quarantined_name": "皋鼬（春秋）",
+      "false_homophone": "高郵",
+      "slices": 44
+    },
+    {
+      "location_id": "L:huanzhou",
+      "quarantined_name": "驩州",
+      "false_homophone": "環州",
+      "slices": 44
+    },
+    {
+      "location_id": "L:wuhu",
+      "quarantined_name": "五湖",
+      "false_homophone": "蕪湖",
+      "slices": 18
+    },
+    {
+      "location_id": "L:jingjiang",
+      "quarantined_name": "荊江",
+      "false_homophone": "靜江",
+      "slices": 17
+    },
+    {
+      "location_id": "L:xingcheng",
+      "quarantined_name": "陘城",
+      "false_homophone": "杏城",
+      "slices": 13
+    },
+    {
+      "location_id": "L:xianzhou",
+      "quarantined_name": "顯州",
+      "false_homophone": "西安州",
+      "slices": 12
+    },
+    {
+      "location_id": "L:yanshi",
+      "quarantined_name": "鹽氏",
+      "false_homophone": "偃師",
+      "slices": 9
+    },
+    {
+      "location_id": "L:lingzhi",
+      "quarantined_name": "靈軹",
+      "false_homophone": "令支",
+      "slices": 8
+    },
+    {
+      "location_id": "L:yingchang",
+      "quarantined_name": "應昌",
+      "false_homophone": "潁昌",
+      "slices": 6
+    },
+    {
+      "location_id": "L:tongcheng",
+      "quarantined_name": "童城",
+      "false_homophone": "桐城",
+      "slices": 4
+    },
+    {
+      "location_id": "L:chang",
+      "quarantined_name": "常",
+      "false_homophone": "畼",
+      "slices": 1
+    },
+    {
+      "location_id": "L:huangchuan",
+      "quarantined_name": "湟川",
+      "false_homophone": "潢川",
+      "slices": 1
+    },
+    {
+      "location_id": "L:huoxian",
+      "quarantined_name": "漷縣",
+      "false_homophone": "博浪沙",
+      "slices": 1
+    },
+    {
+      "location_id": "L:juchang",
+      "quarantined_name": "鞠場",
+      "false_homophone": "莒城",
+      "slices": 1
+    },
+    {
+      "location_id": "L:xintai",
+      "quarantined_name": "新泰",
+      "false_homophone": "滕縣",
+      "slices": 1
+    }
+  ]
+}

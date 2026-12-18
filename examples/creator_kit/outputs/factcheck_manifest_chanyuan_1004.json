@@ -1,0 +1,29 @@
+{
+  "schema": "historical_drama_factcheck_v1_1",
+  "code_license": "MIT",
+  "data_license": "CC-BY-4.0",
+  "card_id": "chanyuan_1004",
+  "year": 1004,
+  "output_png": "factcheck_9x16_chanyuan_1004.png",
+  "output_srt": "factcheck_chanyuan_1004.srt",
+  "dimensions": [
+    1080,
+    1920
+  ],
+  "screen_assertable": true,
+  "polity_narrative_only": true,
+  "citation_display": "《宋史·卷007》",
+  "source_verbatim": "契丹兵至澶州北，直犯前軍西陣，其大帥撻覽耀兵出陣，俄中伏弩死。",
+  "dem_rendered": true,
+  "text_layout_audit": {
+    "headline_lines": 1,
+    "claim_lines": 1,
+    "source_lines": 1,
+    "takeaway_lines": 2,
+    "zero_truncation_verified": true,
+    "map_box_px": [
+      1016,
+      1134
+    ]
+  }
+}

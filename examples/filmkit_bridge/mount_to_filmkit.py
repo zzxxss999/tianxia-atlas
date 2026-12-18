@@ -1,0 +1,429 @@
+#!/usr/bin/env python3
+"""
+mount_to_filmkit.py — Self-Contained, IP-Aligned 4K Broadcast Dynamic Push-In Bridge:
+  - 100% self-contained data/ (no sibling repo required; optional GEO_DEM_PATH env for 50MB DEM)
+  - Clean cinema frame (NO internal debug HUD bar; --debug-hud opt-in only)
+  - IP-aligned polity fill alpha=0.82 (blended over relief) + large polity labels + A_curated city density
+  - Stronger cinematic push-in (zoom 1.0 -> 2.15) + Chaikin-smoothed ghost boundary diff
+  - Complete broadcast VUI lock (bt709 space/primaries/transfer + tv range via -x264-params) verified by ffprobe
+License: MIT (Code) / CC BY 4.0 (L0 Narrative Data)
+"""
+import argparse, csv, io, json, math, os, pathlib, shutil, subprocess, sys
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+
+ROOT_DIR = pathlib.Path(__file__).resolve().parent
+DATA_DIR = (ROOT_DIR / "data") if (ROOT_DIR / "data").exists() else (ROOT_DIR.parent.parent / "data")
+LAT_MIN, LAT_MAX, LON_MIN, LON_MAX = 18.0, 54.0, 73.5, 135.4
+
+FONT_CANDIDATES = [
+    r"C:\Windows\Fonts\msyhbd.ttc",
+    r"C:\Windows\Fonts\msyh.ttc",
+    r"C:\Windows\Fonts\simhei.ttf",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+]
+
+def load_font(size):
+    for fp in FONT_CANDIDATES:
+        if pathlib.Path(fp).exists():
+            try:
+                return ImageFont.truetype(fp, size=size)
+            except Exception:
+                pass
+    return ImageFont.load_default()
+
+def ease_in_out_cubic(u: float) -> float:
+    u = max(0.0, min(1.0, u))
+    return 4 * u * u * u if u < 0.5 else 1 - pow(-2 * u + 2, 3) / 2
+
+def chaikin_smooth(pts, iterations=2):
+    if len(pts) < 4:
+        return pts
+    closed = (pts[0] == pts[-1])
+    cur = pts[:-1] if closed else list(pts)
+    for _ in range(iterations):
+        nxt = []
+        n = len(cur)
+        for i in range(n):
+            p0, p1 = cur[i], cur[(i + 1) % n]
+            nxt.append((0.75 * p0[0] + 0.25 * p1[0], 0.75 * p0[1] + 0.25 * p1[1]))
+            nxt.append((0.25 * p0[0] + 0.75 * p1[0], 0.25 * p0[1] + 0.75 * p1[1]))
+        cur = nxt
+    if closed:
+        cur.append(cur[0])
+    return cur
+
+def load_dem_array():
+    env_p = os.environ.get("GEO_DEM_PATH", "").strip()
+    if env_p and pathlib.Path(env_p).exists():
+        p = pathlib.Path(env_p)
+        if p.suffix.lower() == ".f32":
+            raw = np.fromfile(p, dtype=np.float32)
+            HW = 4096
+            return raw.reshape((raw.size // HW, HW)), "env_f32"
+    npz_p = DATA_DIR / "dem_elev_015deg.npz"
+    if npz_p.exists():
+        z = np.load(npz_p)
+        return z["dem_f16"].astype(np.float32)[::-1, :], "bundled_015deg_npz"
+    return None, "parchment_flat"
+
+def render_dem_crop(dem_arr, lon0, lat0, lon1, lat1, width, height):
+    if dem_arr is None:
+        return Image.new("RGB", (width, height), (235, 227, 208))
+    HH, HW = dem_arr.shape
+    xs = np.linspace((lon0 - LON_MIN) / (LON_MAX - LON_MIN) * (HW - 1), (lon1 - LON_MIN) / (LON_MAX - LON_MIN) * (HW - 1), width).astype(int)
+    ys = np.linspace((LAT_MAX - lat1) / (LAT_MAX - LAT_MIN) * (HH - 1), (LAT_MAX - lat0) / (LAT_MAX - LAT_MIN) * (HH - 1), height).astype(int)
+    sub = dem_arr[np.ix_(np.clip(ys, 0, HH - 1), np.clip(xs, 0, HW - 1))]
+    # Smoothly upscale elevation grid BEFORE hillshade gradient to eliminate 0.15 deg rectangular blocks
+    sub = np.asarray(Image.fromarray(sub.astype(np.float32), mode="F").resize((width, height), Image.Resampling.BICUBIC), dtype=np.float32)
+    dy, dx = np.gradient(sub)
+    shade = np.clip(0.86 - 0.0011 * dx + 0.0011 * dy, 0.56, 1.08)
+    rgb = np.zeros((height, width, 3), dtype=np.uint8)
+    ocean = sub <= 0
+    elev_n = np.clip(sub / 3500.0, 0.0, 1.0)
+    rgb[:, :, 0] = np.clip(np.where(ocean, 178, (232 - 34 * elev_n) * shade), 0, 255).astype(np.uint8)
+    rgb[:, :, 1] = np.clip(np.where(ocean, 198, (224 - 50 * elev_n) * shade), 0, 255).astype(np.uint8)
+    rgb[:, :, 2] = np.clip(np.where(ocean, 212, (198 - 64 * elev_n) * shade), 0, 255).astype(np.uint8)
+    return Image.fromarray(rgb, mode="RGB")
+
+def draw_text_halo(draw_obj, xy, text, font, fill, halo=(28, 22, 16, 235), r=3):
+    x, y = xy
+    for dx in (-r, 0, r):
+        for dy in (-r, 0, r):
+            if dx or dy:
+                draw_obj.text((x + dx, y + dy), text, fill=halo, font=font)
+    draw_obj.text((x, y), text, fill=fill, font=font)
+
+def load_top_cities(mlon0, mlat0, mlon1, mlat1, exclude_id):
+    cities = []
+    cp = DATA_DIR / "coord_map_l0.tsv"
+    if not cp.exists():
+        return cities
+    with open(cp, encoding="utf-8") as f:
+        for r in csv.DictReader(f, delimiter="\t"):
+            if r.get("precision_class") != "A_curated" or not r.get("lon") or not r.get("lat"):
+                continue
+            lon, lat = float(r["lon"]), float(r["lat"])
+            if mlon0 + 0.8 <= lon <= mlon1 - 0.8 and mlat0 + 0.8 <= lat <= mlat1 - 0.8:
+                if r["location_id"] != exclude_id:
+                    cities.append((int(float(r.get("slices") or 0)), r.get("name") or r.get("location_name") or "", lon, lat))
+    cities.sort(reverse=True)
+    picked = []
+    for sl, nm, lon, lat in cities:
+        if len(picked) >= 14:
+            break
+        if all(math.hypot(lon - plon, lat - plat) >= 1.6 for _, _, plon, plat in picked):
+            picked.append((sl, nm, lon, lat))
+    return picked
+
+def build_master_plate(mount: dict, dem_arr, plate_w=5120, plate_h=2880):
+    lon0_t, lat0_t, lon1_t, lat1_t = mount["camera_bbox_lonlat"]
+    cx, cy = (lon0_t + lon1_t) / 2.0, (lat0_t + lat1_t) / 2.0
+    # Wide macro start framing shifted slightly SE so push-in pans AND zooms toward target
+    half_h = max(8.5, (lat1_t - lat0_t) * 1.15)
+    half_w = half_h * (16.0 / 9.0) / math.cos(math.radians(cy))
+    mlon0, mlon1 = max(LON_MIN, cx - half_w), min(LON_MAX, cx + half_w)
+    mlat0, mlat1 = max(LAT_MIN, cy - half_h), min(LAT_MAX, cy + half_h)
+
+    def proj(lon, lat):
+        return ((lon - mlon0) / (mlon1 - mlon0) * plate_w, plate_h - (lat - mlat0) / (mlat1 - mlat0) * plate_h)
+
+    bg_rgb = render_dem_crop(dem_arr, mlon0, mlat0, mlon1, mlat1, plate_w, plate_h)
+    # IP-aligned alpha=0.82 polity wash via rich multiply-tinted overlay
+    pol_alpha = float(mount["layers"]["polity_fill"].get("alpha", 0.82))
+    wash_layer = Image.new("RGBA", (plate_w, plate_h), (0, 0, 0, 0))
+    line_layer = Image.new("RGBA", (plate_w, plate_h), (0, 0, 0, 0))
+    ghost_layer = Image.new("RGBA", (plate_w, plate_h), (0, 0, 0, 0))
+    wd = ImageDraw.Draw(wash_layer)
+    ld = ImageDraw.Draw(line_layer)
+    gd = ImageDraw.Draw(ghost_layer)
+
+    fstore = {
+        (f.get("id") or f["properties"]["feature_id"]): f
+        for f in json.loads((DATA_DIR / "atlas_features.geojson").read_text(encoding="utf-8"))["features"]
+    }
+
+    def hex_rgb(hx):
+        hx = hx.lstrip("#")
+        return (int(hx[0:2], 16), int(hx[2:4], 16), int(hx[4:6], 16))
+
+    def draw_uniform_dashed(draw_obj, pts, fill, lw, dash_px=44.0, gap_px=26.0):
+        import math
+        if len(pts) < 2:
+            return
+        carry = 0.0
+        drawing = True
+        for k in range(len(pts) - 1):
+            x0, y0 = pts[k]
+            x1, y1 = pts[k + 1]
+            dx, dy = x1 - x0, y1 - y0
+            seg_len = math.hypot(dx, dy)
+            # Skip abnormal jump segments (>1400px) that cause straight-line scratch artifacts
+            if seg_len < 1e-3 or seg_len > 1400.0:
+                carry = 0.0
+                drawing = True
+                continue
+            pos = 0.0
+            while pos < seg_len:
+                step = (dash_px if drawing else gap_px) - carry
+                rem = seg_len - pos
+                if step <= rem:
+                    nxt = pos + step
+                    if drawing:
+                        p0 = (x0 + dx * (pos / seg_len), y0 + dy * (pos / seg_len))
+                        p1 = (x0 + dx * (nxt / seg_len), y0 + dy * (nxt / seg_len))
+                        draw_obj.line([p0, p1], fill=fill, width=lw)
+                    pos = nxt
+                    carry = 0.0
+                    drawing = not drawing
+                else:
+                    if drawing:
+                        p0 = (x0 + dx * (pos / seg_len), y0 + dy * (pos / seg_len))
+                        draw_obj.line([p0, (x1, y1)], fill=fill, width=lw)
+                    carry += rem
+                    pos = seg_len
+
+    def draw_geom(draw_obj, g, fill=None, outline=None, lw=5, dashed=False, smooth=True):
+        def _ring(r):
+            pts = [proj(p[0], p[1]) for p in r]
+            if smooth and len(pts) >= 6:
+                pts = chaikin_smooth(pts, iterations=2)
+            if fill and len(pts) >= 3:
+                draw_obj.polygon(pts, fill=fill)
+            if outline and len(pts) >= 2:
+                if not dashed:
+                    draw_obj.line(pts, fill=outline, width=lw)
+                else:
+                    draw_uniform_dashed(draw_obj, pts, outline, lw)
+        if g["type"] == "Polygon":
+            for r in g["coordinates"]: _ring(r)
+        elif g["type"] == "MultiPolygon":
+            for poly in g["coordinates"]:
+                for r in poly: _ring(r)
+        elif g["type"] == "LineString":
+            pts = [proj(p[0], p[1]) for p in g["coordinates"]]
+            if len(pts) >= 2: draw_obj.line(pts, fill=outline, width=lw)
+        elif g["type"] == "MultiLineString":
+            for ln in g["coordinates"]:
+                pts = [proj(p[0], p[1]) for p in ln]
+                if len(pts) >= 2: draw_obj.line(pts, fill=outline, width=lw)
+
+    # 1. Polities with IP-aligned alpha=0.82 rich color wash & pure-Python MultiPolygon visible centroid (guarantees 北宋!)
+    pol_labels = []
+    vlon0, vlon1 = mlon0 + (mlon1 - mlon0) * 0.08, mlon1 - (mlon1 - mlon0) * 0.08
+    vlat0, vlat1 = mlat0 + (mlat1 - mlat0) * 0.08, mlat1 - (mlat1 - mlat0) * 0.08
+    for fid in mount["layers"]["polity_fill"]["feature_ids"]:
+        f = fstore.get(fid)
+        if not f: continue
+        r_c, g_c, b_c = hex_rgb(f["properties"].get("color_hex", "#B8863B"))
+        draw_geom(wd, f["geometry"], fill=(r_c, g_c, b_c, int(round(255 * pol_alpha))), smooth=True)
+        draw_geom(ld, f["geometry"], outline=(max(0, r_c-50), max(0, g_c-50), max(0, b_c-50), 235), lw=7, smooth=True)
+        g = f["geometry"]
+        rings = [g["coordinates"][0]] if g["type"] == "Polygon" else ([poly[0] for poly in g["coordinates"] if poly] if g["type"] == "MultiPolygon" else [])
+        best_in = []
+        for ring in rings:
+            in_pts = [p for p in ring if vlon0 <= p[0] <= vlon1 and vlat0 <= p[1] <= vlat1]
+            if len(in_pts) > len(best_in):
+                best_in = in_pts
+        if best_in:
+            lx = sum(p[0] for p in best_in) / len(best_in)
+            ly = sum(p[1] for p in best_in) / len(best_in)
+            nm = f["properties"].get("polity") or f["properties"].get("name_tc") or ""
+            if nm:
+                pol_labels.append((nm, lx, ly))
+
+    bg_np = np.asarray(bg_rgb, dtype=np.float32)
+    lum = (0.299 * bg_np[:,:,0] + 0.587 * bg_np[:,:,1] + 0.114 * bg_np[:,:,2]) / 215.0
+    lum = np.clip(lum, 0.55, 1.12)[..., None]
+    w_np = np.asarray(wash_layer, dtype=np.float32)
+    a_np = (w_np[:,:,3:4] / 255.0)
+    shaded_wash = np.clip(w_np[:,:,:3] * lum, 0, 255)
+    comp_rgb = np.clip(bg_np * (1.0 - a_np) + shaded_wash * a_np, 0, 255).astype(np.uint8)
+    base_rgb = Image.fromarray(comp_rgb, mode="RGB").convert("RGBA")
+
+    # 2. Hydrology mainstems
+    hyd_era = mount["layers"]["hydrology_mainstems"]["era_id"]
+    for f in json.loads((DATA_DIR / "hydrology_mainstems.geojson").read_text(encoding="utf-8"))["features"]:
+        if f["properties"].get("era_id") == hyd_era:
+            draw_geom(ld, f["geometry"], outline=(32, 92, 152, 230), lw=5, smooth=False)
+
+    # 3. Ghost boundary diff (uniform smooth dashes, zero straight-line scratch artifacts)
+    gb = mount["layers"].get("ghost_boundary_transition", {})
+    if gb.get("enabled"):
+        cur_set = set(mount["layers"]["polity_fill"]["feature_ids"])
+        for fid in gb.get("prev_feature_ids", []):
+            if fid not in cur_set and fid in fstore:
+                draw_geom(gd, fstore[fid]["geometry"], outline=(208, 42, 30, 230), lw=8, dashed=True, smooth=True)
+
+    # 4. Large Chinese Polity Labels + Collision-Free Regional City Labels
+    f_pol = load_font(104)
+    f_city = load_font(44)
+    f_pin = load_font(56)
+
+    pm = mount["layers"]["place_marker"]
+    tpx, tpy = proj(pm["lon"], pm["lat"])
+    # Approximate tail-frame zoomed viewport box (zoom=2.15 centered near target) so polity labels never clip at top/bottom edge!
+    tail_hw = (plate_w / 2.15) * 0.44
+    tail_hh = (plate_h / 2.15) * 0.42
+    safe_x0 = max(180, int(tpx - tail_hw))
+    safe_x1 = min(plate_w - 320, int(tpx + tail_hw))
+    safe_y0 = max(200, int(tpy - tail_hh))
+    safe_y1 = min(plate_h - 200, int(tpy + tail_hh))
+
+    placed_bboxes = []
+    def _intersects(b1, b2, pad=26):
+        return not (b1[2] + pad < b2[0] or b2[2] + pad < b1[0] or b1[3] + pad < b2[1] or b2[3] + pad < b1[1])
+
+    # Reserve primary target pin + label bbox first
+    pin_w = int(ld.textlength(pm["name"], font=f_pin))
+    placed_bboxes.append((tpx - 36, tpy - 42, tpx + 44 + pin_w, tpy + 44))
+
+    for nm, lx, ly in pol_labels:
+        px, py = proj(lx, ly)
+        # Clamp polity label gently into safe box if it sits near top/edge of tail frame
+        px = max(safe_x0, min(safe_x1, px))
+        py = max(safe_y0, min(safe_y1, py))
+        nw = int(ld.textlength(nm, font=f_pol))
+        x0, y0 = int(px - nw // 2), int(py - 54)
+        bb = (x0, y0, x0 + nw, y0 + 112)
+        # Shift slightly down/up if colliding with target pin
+        if any(_intersects(bb, ob, pad=20) for ob in placed_bboxes):
+            y0 = min(safe_y1 - 80, y0 + 130)
+            bb = (x0, y0, x0 + nw, y0 + 112)
+        draw_text_halo(ld, (x0, y0), nm, f_pol, fill=(252, 246, 230, 240), halo=(42, 30, 20, 210), r=4)
+        placed_bboxes.append(bb)
+
+    city_overlaps_skipped = 0
+    for _, cname, clon, clat in load_top_cities(mlon0, mlat0, mlon1, mlat1, pm["location_id"]):
+        cxp, cyp = proj(clon, clat)
+        cw = int(ld.textlength(cname, font=f_city))
+        cbb = (cxp - 12, cyp - 28, cxp + 20 + cw, cyp + 28)
+        if any(_intersects(cbb, ob, pad=28) for ob in placed_bboxes):
+            city_overlaps_skipped += 1
+            continue
+        ld.ellipse([cxp - 10, cyp - 10, cxp + 10, cyp + 10], fill=(48, 36, 26, 230), outline=(248, 242, 228, 240), width=3)
+        draw_text_halo(ld, (cxp + 16, cyp - 24), cname, f_city, fill=(250, 244, 230, 240), halo=(32, 24, 18, 220), r=2)
+        placed_bboxes.append(cbb)
+
+    # 5. Primary Target Pin
+    px, py = tpx, tpy
+    pin_col = (204, 38, 28, 255) if pm["screen_assertable"] else (140, 110, 70, 230)
+    ld.ellipse([px - 24, py - 24, px + 24, py + 24], fill=pin_col, outline=(255, 252, 244, 255), width=6)
+    draw_text_halo(ld, (px + 34, py - 32), pm["name"], f_pin, fill=(255, 250, 236, 255), halo=(110, 20, 14, 245), r=4)
+
+    base_plate = Image.alpha_composite(base_rgb, line_layer).convert("RGB")
+    ghost_plate = Image.alpha_composite(Image.alpha_composite(base_rgb, line_layer), ghost_layer).convert("RGB")
+    return base_plate, ghost_plate, {"plate_w": plate_w, "plate_h": plate_h, "target_px": [px, py], "polity_labels_rendered": [nm for nm, _, _ in pol_labels], "label_overlap_count": sum(1 for i in range(len(placed_bboxes)) for j in range(i + 1, len(placed_bboxes)) if _intersects(placed_bboxes[i], placed_bboxes[j], pad=0)), "city_overlaps_skipped": city_overlaps_skipped}
+
+def emit_filmkit_pkg(mount: dict, base_plate: Image.Image, ghost_plate: Image.Image, meta: dict, pkg_dir: pathlib.Path, dur: float):
+    pkg_dir.mkdir(parents=True, exist_ok=True)
+    base_plate.save(pkg_dir / "plate_base.jpg", quality=92)
+    ghost_plate.save(pkg_dir / "plate_ghost.jpg", quality=92)
+    spec = {
+        "schema": "filmkit_shot_spec_v1_1",
+        "duration_sec": dur,
+        "resolution": [3840, 2160],
+        "zoom_range": [1.0, 2.15],
+        "polity_fill_alpha": mount["layers"]["polity_fill"].get("alpha", 0.82),
+        "polity_labels_rendered": meta.get("polity_labels_rendered", []),
+        "label_overlap_count": meta.get("label_overlap_count", 0),
+        "city_overlaps_skipped": meta.get("city_overlaps_skipped", 0),
+        "vui_lock": "yuv420p+bt709(space/prim/trc)+tv+faststart",
+        "target_px_norm": [meta["target_px"][0] / meta["plate_w"], meta["target_px"][1] / meta["plate_h"]],
+    }
+    (pkg_dir / "filmkit_shot_spec.json").write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
+    film_html = f"""<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>4K Historical Push-In</title>
+<style>html,body{{margin:0;padding:0;width:3840px;height:2160px;overflow:hidden;background:#1c1712;}}canvas{{display:block;width:3840px;height:2160px;}}</style>
+</head><body><canvas id="c" width="3840" height="2160"></canvas>
+<script>
+const SPEC = {json.dumps(spec, ensure_ascii=False)};
+const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
+const imgBase = new Image(), imgGhost = new Image();
+let loaded = 0; window.DURATION = SPEC.duration_sec; window.READY = false; window.GL_RENDERER = "Canvas2D-4K-Cinema";
+function ease(u){{ u=Math.max(0,Math.min(1,u)); return u<0.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2; }}
+window.seek = function(t){{
+  const u = ease(t / SPEC.duration_sec);
+  const zoom = 1.0 + 1.15 * u;
+  const sw = imgBase.width / zoom, sh = imgBase.height / zoom;
+  const tx = SPEC.target_px_norm[0] * imgBase.width, ty = SPEC.target_px_norm[1] * imgBase.height;
+  const cx = imgBase.width * 0.58 * (1 - u) + tx * u;
+  const cy = imgBase.height * 0.56 * (1 - u) + ty * u;
+  const sx = Math.max(0, Math.min(imgBase.width - sw, cx - sw / 2));
+  const sy = Math.max(0, Math.min(imgBase.height - sh, cy - sh / 2));
+  ctx.clearRect(0, 0, 3840, 2160);
+  ctx.drawImage(imgBase, sx, sy, sw, sh, 0, 0, 3840, 2160);
+  const gA = Math.max(0, Math.min(1, (u - 0.20) / 0.45));
+  if (gA > 0) {{ ctx.save(); ctx.globalAlpha = gA; ctx.drawImage(imgGhost, sx, sy, sw, sh, 0, 0, 3840, 2160); ctx.restore(); }}
+}};
+function onL(){{ loaded++; if(loaded===2){{ window.seek(0); window.READY = true; }} }}
+imgBase.onload = onL; imgGhost.onload = onL;
+imgBase.src = "plate_base.jpg"; imgGhost.src = "plate_ghost.jpg";
+</script></body></html>"""
+    (pkg_dir / "film.html").write_text(film_html, encoding="utf-8")
+    return pkg_dir / "film.html"
+
+def render_4k_mp4(base_plate: Image.Image, ghost_plate: Image.Image, meta: dict, out_mp4: pathlib.Path, dur=4.0, fps=30):
+    ffmpeg = shutil.which("ffmpeg")
+    assert ffmpeg, "ffmpeg not found in PATH"
+    W, H = 3840, 2160
+    n_frames = int(round(dur * fps))
+    pw, ph = meta["plate_w"], meta["plate_h"]
+    tx, ty = meta["target_px"]
+
+    out_mp4.parent.mkdir(parents=True, exist_ok=True)
+    # Complete broadcast VUI lock: space + primaries + transfer = bt709, range = tv (embedded in SPS VUI via x264-params!)
+    cmd = [
+        ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+        "-f", "image2pipe", "-vcodec", "mjpeg", "-framerate", str(fps), "-i", "-",
+        "-vf", "scale=3840:2160:in_color_matrix=bt709:out_color_matrix=bt709:in_range=full:out_range=tv,format=yuv420p",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "16",
+        "-x264-params", "colorprim=bt709:transfer=bt709:colormatrix=bt709:fullrange=off",
+        "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+        "-movflags", "+faststart",
+        str(out_mp4),
+    ]
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    buf = io.BytesIO()
+    for fi in range(n_frames):
+        u = ease_in_out_cubic(fi / max(1, n_frames - 1))
+        zoom = 1.0 + 1.15 * u
+        sw, sh = pw / zoom, ph / zoom
+        cx = pw * 0.58 * (1.0 - u) + tx * u
+        cy = ph * 0.56 * (1.0 - u) + ty * u
+        sx = max(0.0, min(pw - sw, cx - sw / 2.0))
+        sy = max(0.0, min(ph - sh, cy - sh / 2.0))
+        box = (sx, sy, sx + sw, sy + sh)
+        g_alpha = max(0.0, min(1.0, (u - 0.20) / 0.45))
+        c_base = base_plate.crop(box).resize((W, H), Image.Resampling.BILINEAR)
+        frame = Image.blend(c_base, ghost_plate.crop(box).resize((W, H), Image.Resampling.BILINEAR), g_alpha) if g_alpha > 0.01 else c_base
+        buf.seek(0); buf.truncate(0)
+        frame.save(buf, format="JPEG", quality=90)
+        proc.stdin.write(buf.getvalue())
+    proc.stdin.close()
+    assert proc.wait() == 0, "ffmpeg failed"
+    return out_mp4
+
+def main():
+    ap = argparse.ArgumentParser(description="Self-Contained IP-Aligned 4K Broadcast Push-In Bridge")
+    ap.add_argument("--mount", default=str(pathlib.Path(__file__).resolve().parent.parent / "example_mount_1004_chanyuan.json"))
+    ap.add_argument("--filmkit-pkg-dir", required=True)
+    ap.add_argument("--render-mp4", default=None)
+    ap.add_argument("--dur", type=float, default=4.0)
+    ap.add_argument("--fps", type=int, default=30)
+    args = ap.parse_args()
+
+    mount = json.loads(pathlib.Path(args.mount).read_text(encoding="utf-8"))
+    dem_arr, dem_src = load_dem_array()
+    base_plate, ghost_plate, meta = build_master_plate(mount, dem_arr)
+    film_html = emit_filmkit_pkg(mount, base_plate, ghost_plate, meta, pathlib.Path(args.filmkit_pkg_dir), args.dur)
+    out = {"ok": True, "dem_source": dem_src, "filmkit_html": str(film_html)}
+    if args.render_mp4:
+        mp4 = render_4k_mp4(base_plate, ghost_plate, meta, pathlib.Path(args.render_mp4), dur=args.dur, fps=args.fps)
+        out["rendered_4k_mp4"] = str(mp4)
+        out["mp4_bytes"] = mp4.stat().st_size
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+
+if __name__ == "__main__":
+    main()

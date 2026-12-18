@@ -1,0 +1,29 @@
+{
+  "schema": "historical_drama_factcheck_v1_1",
+  "code_license": "MIT",
+  "data_license": "CC-BY-4.0",
+  "card_id": "jingkang_1126",
+  "year": 1126,
+  "output_png": "factcheck_9x16_jingkang_1126.png",
+  "output_srt": "factcheck_jingkang_1126.srt",
+  "dimensions": [
+    1080,
+    1920
+  ],
+  "screen_assertable": true,
+  "polity_narrative_only": true,
+  "citation_display": "《宋史·卷023》",
+  "source_verbatim": "丙戌，知中山府詹度為資政殿大學士，知太原府張孝純、知河間府陳遘並為資政殿學士，知澤州高世由直龍圖閣，賞城守之勞也。",
+  "dem_rendered": true,
+  "text_layout_audit": {
+    "headline_lines": 1,
+    "claim_lines": 2,
+    "source_lines": 2,
+    "takeaway_lines": 2,
+    "zero_truncation_verified": true,
+    "map_box_px": [
+      1016,
+      1054
+    ]
+  }
+}

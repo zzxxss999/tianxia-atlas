@@ -1,0 +1,1342 @@
+{
+  "version": "historical_atlas_v0_6_0",
+  "license": "CC-BY-4.0",
+  "narrative_only": true,
+  "snapshot_count": 64,
+  "unique_feature_count": 48,
+  "dedup_ratio": 2.62,
+  "snapshots": [
+    {
+      "snapshot_id": "s_bc403",
+      "ce_year": -403,
+      "dynasty": "戰國",
+      "title": "三家分晉",
+      "polity_feature_ids": [
+        "gb_bc_qin",
+        "gb_bc_zhao",
+        "gb_bc_wei",
+        "gb_bc_han",
+        "gb_bc_qi",
+        "gb_bc_chu",
+        "gb_bc_yan",
+        "gb_bc_zhou",
+        "gb_bc_lu",
+        "gb_bc_song",
+        "gb_bc_yue",
+        "gb_bc_zhongshan",
+        "gb_bc_yiqu"
+      ],
+      "prev_snapshot_id": null,
+      "ghost_diff_meta": {
+        "added_features": [
+          "gb_bc_qin",
+          "gb_bc_zhao",
+          "gb_bc_wei",
+          "gb_bc_han",
+          "gb_bc_qi",
+          "gb_bc_chu",
+          "gb_bc_yan",
+          "gb_bc_zhou",
+          "gb_bc_lu",
+          "gb_bc_song",
+          "gb_bc_yue",
+          "gb_bc_zhongshan",
+          "gb_bc_yiqu"
+        ],
+        "removed_features": [],
+        "changed": true
+      },
+      "hydrology_era_id": "h1_preqin_whan",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_bc350",
+      "ce_year": -350,
+      "dynasty": "戰國",
+      "title": "商鞅變法·咸陽定都",
+      "polity_feature_ids": [
+        "gb_bc_qin",
+        "gb_bc_zhao",
+        "gb_bc_wei",
+        "gb_bc_han",
+        "gb_bc_qi",
+        "gb_bc_chu",
+        "gb_bc_yan",
+        "gb_bc_zhou",
+        "gb_bc_lu",
+        "gb_bc_song",
+        "gb_bc_yue",
+        "gb_bc_zhongshan"
+      ],
+      "prev_snapshot_id": "s_bc403",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [
+          "gb_bc_yiqu"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h1_preqin_whan",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_bc316",
+      "ce_year": -316,
+      "dynasty": "戰國",
+      "title": "秦滅巴蜀",
+      "polity_feature_ids": [
+        "gb_bc_qin",
+        "gb_bc_zhao",
+        "gb_bc_wei",
+        "gb_bc_han",
+        "gb_bc_qi",
+        "gb_bc_chu",
+        "gb_bc_yan",
+        "gb_bc_zhou",
+        "gb_bc_lu",
+        "gb_bc_song",
+        "gb_bc_zhongshan"
+      ],
+      "prev_snapshot_id": "s_bc350",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [
+          "gb_bc_yue"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h1_preqin_whan",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_bc284",
+      "ce_year": -284,
+      "dynasty": "戰國",
+      "title": "樂毅伐齊",
+      "polity_feature_ids": [
+        "gb_bc_qin",
+        "gb_bc_zhao",
+        "gb_bc_wei",
+        "gb_bc_han",
+        "gb_bc_qi",
+        "gb_bc_chu",
+        "gb_bc_yan",
+        "gb_bc_zhou",
+        "gb_bc_lu"
+      ],
+      "prev_snapshot_id": "s_bc316",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [
+          "gb_bc_song",
+          "gb_bc_zhongshan"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h1_preqin_whan",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_bc262",
+      "ce_year": -262,
+      "dynasty": "戰國",
+      "title": "長平之戰·秦拔野王",
+      "polity_feature_ids": [
+        "camp_changping_262_260_-262_bc_qin",
+        "camp_changping_262_260_-262_bc_zhao",
+        "gb_bc_wei",
+        "gb_bc_han",
+        "gb_bc_qi",
+        "gb_bc_chu",
+        "gb_bc_yan"
+      ],
+      "prev_snapshot_id": "s_bc284",
+      "ghost_diff_meta": {
+        "added_features": [
+          "camp_changping_262_260_-262_bc_qin",
+          "camp_changping_262_260_-262_bc_zhao"
+        ],
+        "removed_features": [
+          "gb_bc_qin",
+          "gb_bc_zhao",
+          "gb_bc_zhou",
+          "gb_bc_lu"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h1_preqin_whan",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_bc260",
+      "ce_year": -260,
+      "dynasty": "戰國",
+      "title": "長平決戰",
+      "polity_feature_ids": [
+        "camp_changping_262_260_-260_bc_qin",
+        "camp_changping_262_260_-260_bc_zhao",
+        "gb_bc_wei",
+        "gb_bc_han",
+        "gb_bc_qi",
+        "gb_bc_chu",
+        "gb_bc_yan"
+      ],
+      "prev_snapshot_id": "s_bc262",
+      "ghost_diff_meta": {
+        "added_features": [
+          "camp_changping_262_260_-260_bc_qin",
+          "camp_changping_262_260_-260_bc_zhao"
+        ],
+        "removed_features": [
+          "camp_changping_262_260_-262_bc_qin",
+          "camp_changping_262_260_-262_bc_zhao"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h1_preqin_whan",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_bc230",
+      "ce_year": -230,
+      "dynasty": "戰國",
+      "title": "秦滅韓啟一統",
+      "polity_feature_ids": [
+        "gb_bc_qin",
+        "gb_bc_zhao",
+        "gb_bc_wei",
+        "gb_bc_qi",
+        "gb_bc_chu",
+        "gb_bc_yan"
+      ],
+      "prev_snapshot_id": "s_bc260",
+      "ghost_diff_meta": {
+        "added_features": [
+          "gb_bc_qin",
+          "gb_bc_zhao"
+        ],
+        "removed_features": [
+          "camp_changping_262_260_-260_bc_qin",
+          "camp_changping_262_260_-260_bc_zhao",
+          "gb_bc_han"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h1_preqin_whan",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_bc221",
+      "ce_year": -221,
+      "dynasty": "秦",
+      "title": "秦掃六合·郡縣天下",
+      "polity_feature_ids": [
+        "dem_bc210_qin"
+      ],
+      "prev_snapshot_id": "s_bc230",
+      "ghost_diff_meta": {
+        "added_features": [
+          "dem_bc210_qin"
+        ],
+        "removed_features": [
+          "gb_bc_qin",
+          "gb_bc_zhao",
+          "gb_bc_wei",
+          "gb_bc_qi",
+          "gb_bc_chu",
+          "gb_bc_yan"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h1_preqin_whan",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_bc214",
+      "ce_year": -214,
+      "dynasty": "秦",
+      "title": "秦築長城·開靈渠置嶺南三郡",
+      "polity_feature_ids": [
+        "dem_bc210_qin"
+      ],
+      "prev_snapshot_id": "s_bc221",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h1_preqin_whan",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_bc206",
+      "ce_year": -206,
+      "dynasty": "秦漢之際",
+      "title": "楚漢爭霸起點",
+      "polity_feature_ids": [
+        "dem_bc210_qin"
+      ],
+      "prev_snapshot_id": "s_bc214",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h1_preqin_whan",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_bc202",
+      "ce_year": -202,
+      "dynasty": "西漢",
+      "title": "漢高祖定鼎長安",
+      "polity_feature_ids": [
+        "dem_1_western_han_xiyu"
+      ],
+      "prev_snapshot_id": "s_bc206",
+      "ghost_diff_meta": {
+        "added_features": [
+          "dem_1_western_han_xiyu"
+        ],
+        "removed_features": [
+          "dem_bc210_qin"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h1_preqin_whan",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_bc138",
+      "ce_year": -138,
+      "dynasty": "西漢",
+      "title": "張騫鑿空西域",
+      "polity_feature_ids": [
+        "dem_1_western_han_xiyu"
+      ],
+      "prev_snapshot_id": "s_bc202",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h1_preqin_whan",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_bc119",
+      "ce_year": -119,
+      "dynasty": "西漢",
+      "title": "漠北之戰·置河西四郡",
+      "polity_feature_ids": [
+        "dem_1_western_han_xiyu"
+      ],
+      "prev_snapshot_id": "s_bc138",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h1_preqin_whan",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_bc60",
+      "ce_year": -60,
+      "dynasty": "西漢",
+      "title": "設西域都護府",
+      "polity_feature_ids": [
+        "dem_1_western_han_xiyu"
+      ],
+      "prev_snapshot_id": "s_bc119",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h1_preqin_whan",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_1",
+      "ce_year": 1,
+      "dynasty": "西漢",
+      "title": "平帝元始年間版圖",
+      "polity_feature_ids": [
+        "dem_1_western_han_xiyu"
+      ],
+      "prev_snapshot_id": "s_bc60",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h1_preqin_whan",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_9",
+      "ce_year": 9,
+      "dynasty": "新",
+      "title": "王莽建新",
+      "polity_feature_ids": [
+        "gb_dyn_新"
+      ],
+      "prev_snapshot_id": "s_1",
+      "ghost_diff_meta": {
+        "added_features": [
+          "gb_dyn_新"
+        ],
+        "removed_features": [
+          "dem_1_western_han_xiyu"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_25",
+      "ce_year": 25,
+      "dynasty": "東漢",
+      "title": "光武中興定都洛陽",
+      "polity_feature_ids": [
+        "gb_dyn_東漢"
+      ],
+      "prev_snapshot_id": "s_9",
+      "ghost_diff_meta": {
+        "added_features": [
+          "gb_dyn_東漢"
+        ],
+        "removed_features": [
+          "gb_dyn_新"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_140",
+      "ce_year": 140,
+      "dynasty": "東漢",
+      "title": "東漢永和州郡極盛",
+      "polity_feature_ids": [
+        "gb_dyn_東漢"
+      ],
+      "prev_snapshot_id": "s_25",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_208",
+      "ce_year": 208,
+      "dynasty": "東漢末",
+      "title": "赤壁之戰·鼎足雛形",
+      "polity_feature_ids": [
+        "dem_222_曹魏",
+        "dem_222_蜀漢",
+        "dem_222_孫吳"
+      ],
+      "prev_snapshot_id": "s_140",
+      "ghost_diff_meta": {
+        "added_features": [
+          "dem_222_曹魏",
+          "dem_222_蜀漢",
+          "dem_222_孫吳"
+        ],
+        "removed_features": [
+          "gb_dyn_東漢"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_222",
+      "ce_year": 222,
+      "dynasty": "三國",
+      "title": "夷陵之戰·三國鼎立定型",
+      "polity_feature_ids": [
+        "dem_222_曹魏",
+        "dem_222_蜀漢",
+        "dem_222_孫吳"
+      ],
+      "prev_snapshot_id": "s_208",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_263",
+      "ce_year": 263,
+      "dynasty": "三國",
+      "title": "魏滅蜀漢",
+      "polity_feature_ids": [
+        "dem_222_曹魏",
+        "dem_222_孫吳"
+      ],
+      "prev_snapshot_id": "s_222",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [
+          "dem_222_蜀漢"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_265",
+      "ce_year": 265,
+      "dynasty": "西晉",
+      "title": "司馬炎代魏建晉",
+      "polity_feature_ids": [
+        "gb_dyn_西晉",
+        "dem_222_孫吳"
+      ],
+      "prev_snapshot_id": "s_263",
+      "ghost_diff_meta": {
+        "added_features": [
+          "gb_dyn_西晉"
+        ],
+        "removed_features": [
+          "dem_222_曹魏"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_280",
+      "ce_year": 280,
+      "dynasty": "西晉",
+      "title": "太康一統",
+      "polity_feature_ids": [
+        "gb_dyn_西晉"
+      ],
+      "prev_snapshot_id": "s_265",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [
+          "dem_222_孫吳"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_317",
+      "ce_year": 317,
+      "dynasty": "東晉十六國",
+      "title": "衣冠南渡·東晉建康",
+      "polity_feature_ids": [
+        "gb_dyn_東晉",
+        "gb_dyn_北方諸國"
+      ],
+      "prev_snapshot_id": "s_280",
+      "ghost_diff_meta": {
+        "added_features": [
+          "gb_dyn_東晉",
+          "gb_dyn_北方諸國"
+        ],
+        "removed_features": [
+          "gb_dyn_西晉"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_383",
+      "ce_year": 383,
+      "dynasty": "東晉十六國",
+      "title": "淝水之戰",
+      "polity_feature_ids": [
+        "gb_dyn_東晉",
+        "gb_dyn_北方諸國"
+      ],
+      "prev_snapshot_id": "s_317",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_420",
+      "ce_year": 420,
+      "dynasty": "南北朝",
+      "title": "劉宋代晉·南北朝開啟",
+      "polity_feature_ids": [
+        "gb_dyn_南朝",
+        "gb_dyn_北方諸國"
+      ],
+      "prev_snapshot_id": "s_383",
+      "ghost_diff_meta": {
+        "added_features": [
+          "gb_dyn_南朝"
+        ],
+        "removed_features": [
+          "gb_dyn_東晉"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_494",
+      "ce_year": 494,
+      "dynasty": "南北朝",
+      "title": "北魏孝文帝遷都洛陽",
+      "polity_feature_ids": [
+        "gb_dyn_南朝",
+        "gb_dyn_北方諸國"
+      ],
+      "prev_snapshot_id": "s_420",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_550",
+      "ce_year": 550,
+      "dynasty": "南北朝",
+      "title": "東魏北齊·西魏北周對峙",
+      "polity_feature_ids": [
+        "gb_dyn_南朝",
+        "gb_dyn_北方諸國"
+      ],
+      "prev_snapshot_id": "s_494",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_581",
+      "ce_year": 581,
+      "dynasty": "隋",
+      "title": "楊堅代周建隋",
+      "polity_feature_ids": [
+        "gb_dyn_隋",
+        "gb_dyn_南朝"
+      ],
+      "prev_snapshot_id": "s_550",
+      "ghost_diff_meta": {
+        "added_features": [
+          "gb_dyn_隋"
+        ],
+        "removed_features": [
+          "gb_dyn_北方諸國"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_589",
+      "ce_year": 589,
+      "dynasty": "隋",
+      "title": "隋滅陳·再造統一",
+      "polity_feature_ids": [
+        "gb_dyn_隋"
+      ],
+      "prev_snapshot_id": "s_581",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [
+          "gb_dyn_南朝"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_618",
+      "ce_year": 618,
+      "dynasty": "唐",
+      "title": "李淵定關中建唐",
+      "polity_feature_ids": [
+        "dem_755_tang_anxi"
+      ],
+      "prev_snapshot_id": "s_589",
+      "ghost_diff_meta": {
+        "added_features": [
+          "dem_755_tang_anxi"
+        ],
+        "removed_features": [
+          "gb_dyn_隋"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": "tang_10dao"
+    },
+    {
+      "snapshot_id": "s_630",
+      "ce_year": 630,
+      "dynasty": "唐",
+      "title": "貞觀破東突厥·十道定型",
+      "polity_feature_ids": [
+        "dem_755_tang_anxi"
+      ],
+      "prev_snapshot_id": "s_618",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": "tang_10dao"
+    },
+    {
+      "snapshot_id": "s_669",
+      "ce_year": 669,
+      "dynasty": "唐",
+      "title": "唐高宗總章極盛版圖",
+      "polity_feature_ids": [
+        "dem_755_tang_anxi"
+      ],
+      "prev_snapshot_id": "s_630",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": "tang_10dao"
+    },
+    {
+      "snapshot_id": "s_713",
+      "ce_year": 713,
+      "dynasty": "唐",
+      "title": "開元盛世·設十節度使",
+      "polity_feature_ids": [
+        "dem_755_tang_anxi"
+      ],
+      "prev_snapshot_id": "s_669",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": "tang_10dao"
+    },
+    {
+      "snapshot_id": "s_755",
+      "ce_year": 755,
+      "dynasty": "唐",
+      "title": "安史之亂前夕",
+      "polity_feature_ids": [
+        "dem_755_tang_anxi"
+      ],
+      "prev_snapshot_id": "s_713",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": "tang_10dao"
+    },
+    {
+      "snapshot_id": "s_763",
+      "ce_year": 763,
+      "dynasty": "唐",
+      "title": "安史平定·藩鎮林立",
+      "polity_feature_ids": [
+        "dem_755_tang_anxi"
+      ],
+      "prev_snapshot_id": "s_755",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": "tang_10dao"
+    },
+    {
+      "snapshot_id": "s_820",
+      "ce_year": 820,
+      "dynasty": "唐",
+      "title": "元和中興後格局",
+      "polity_feature_ids": [
+        "dem_755_tang_anxi"
+      ],
+      "prev_snapshot_id": "s_763",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": "tang_10dao"
+    },
+    {
+      "snapshot_id": "s_907",
+      "ce_year": 907,
+      "dynasty": "五代十國",
+      "title": "朱溫代唐·五代十國開端",
+      "polity_feature_ids": [
+        "gb_dyn_五代北漢",
+        "gb_dyn_遼"
+      ],
+      "prev_snapshot_id": "s_820",
+      "ghost_diff_meta": {
+        "added_features": [
+          "gb_dyn_五代北漢",
+          "gb_dyn_遼"
+        ],
+        "removed_features": [
+          "dem_755_tang_anxi"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_947",
+      "ce_year": 947,
+      "dynasty": "五代十國",
+      "title": "遼入汴京·後漢建國",
+      "polity_feature_ids": [
+        "gb_dyn_五代北漢",
+        "gb_dyn_遼"
+      ],
+      "prev_snapshot_id": "s_907",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_960",
+      "ce_year": 960,
+      "dynasty": "北宋",
+      "title": "陳橋兵變·北宋建立",
+      "polity_feature_ids": [
+        "gb_dyn_北宋",
+        "gb_dyn_遼"
+      ],
+      "prev_snapshot_id": "s_947",
+      "ghost_diff_meta": {
+        "added_features": [
+          "gb_dyn_北宋"
+        ],
+        "removed_features": [
+          "gb_dyn_五代北漢"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": "nsong_15lu"
+    },
+    {
+      "snapshot_id": "s_979",
+      "ce_year": 979,
+      "dynasty": "北宋",
+      "title": "滅北漢·高梁河之戰",
+      "polity_feature_ids": [
+        "gb_dyn_北宋",
+        "gb_dyn_遼"
+      ],
+      "prev_snapshot_id": "s_960",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": "nsong_15lu"
+    },
+    {
+      "snapshot_id": "s_1004",
+      "ce_year": 1004,
+      "dynasty": "北宋",
+      "title": "澶淵之盟（DEM拓撲三方版：宋/遼/黨項夏州）",
+      "polity_feature_ids": [
+        "dem_1004_POL:northern_song",
+        "dem_1004_POL:liao",
+        "dem_1004_POL:dangxiang_xiazhou"
+      ],
+      "prev_snapshot_id": "s_979",
+      "ghost_diff_meta": {
+        "added_features": [
+          "dem_1004_POL:northern_song",
+          "dem_1004_POL:liao"
+        ],
+        "removed_features": [
+          "gb_dyn_北宋",
+          "gb_dyn_遼"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": "nsong_15lu"
+    },
+    {
+      "snapshot_id": "s_1038",
+      "ce_year": 1038,
+      "dynasty": "北宋",
+      "title": "李元昊稱帝·西夏立國",
+      "polity_feature_ids": [
+        "dem_1004_POL:northern_song",
+        "dem_1004_POL:liao",
+        "gb_dyn_西夏"
+      ],
+      "prev_snapshot_id": "s_1004",
+      "ghost_diff_meta": {
+        "added_features": [
+          "gb_dyn_西夏"
+        ],
+        "removed_features": [],
+        "changed": true
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": "nsong_15lu"
+    },
+    {
+      "snapshot_id": "s_1044",
+      "ce_year": 1044,
+      "dynasty": "北宋",
+      "title": "慶曆和議·宋遼夏三足",
+      "polity_feature_ids": [
+        "dem_1004_POL:northern_song",
+        "dem_1004_POL:liao",
+        "gb_dyn_西夏"
+      ],
+      "prev_snapshot_id": "s_1038",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h2_ehan_earlysong",
+      "province_layer_era": "nsong_15lu"
+    },
+    {
+      "snapshot_id": "s_1122",
+      "ce_year": 1122,
+      "dynasty": "北宋",
+      "title": "白溝之戰·海上之盟",
+      "polity_feature_ids": [
+        "dem_1004_POL:northern_song",
+        "dem_1004_POL:liao",
+        "gb_dyn_金",
+        "gb_dyn_西夏"
+      ],
+      "prev_snapshot_id": "s_1044",
+      "ghost_diff_meta": {
+        "added_features": [
+          "gb_dyn_金"
+        ],
+        "removed_features": [],
+        "changed": true
+      },
+      "hydrology_era_id": "h3_nsong_late",
+      "province_layer_era": "nsong_15lu"
+    },
+    {
+      "snapshot_id": "s_1125",
+      "ce_year": 1125,
+      "dynasty": "北宋",
+      "title": "金滅遼·南下太原燕山",
+      "polity_feature_ids": [
+        "dem_1126_POL:northern_song",
+        "dem_1126_POL:jin",
+        "dem_1126_POL:western_xia"
+      ],
+      "prev_snapshot_id": "s_1122",
+      "ghost_diff_meta": {
+        "added_features": [
+          "dem_1126_POL:northern_song",
+          "dem_1126_POL:jin",
+          "dem_1126_POL:western_xia"
+        ],
+        "removed_features": [
+          "dem_1004_POL:northern_song",
+          "dem_1004_POL:liao",
+          "gb_dyn_金",
+          "gb_dyn_西夏"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h3_nsong_late",
+      "province_layer_era": "nsong_15lu"
+    },
+    {
+      "snapshot_id": "s_1126",
+      "ce_year": 1126,
+      "dynasty": "北宋",
+      "title": "靖康元年·宋金夏對峙（DEM拓撲版）",
+      "polity_feature_ids": [
+        "dem_1126_POL:northern_song",
+        "dem_1126_POL:jin",
+        "dem_1126_POL:western_xia"
+      ],
+      "prev_snapshot_id": "s_1125",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h3_nsong_late",
+      "province_layer_era": "nsong_15lu"
+    },
+    {
+      "snapshot_id": "s_1127",
+      "ce_year": 1127,
+      "dynasty": "南宋",
+      "title": "靖康之變·高宗南渡建炎",
+      "polity_feature_ids": [
+        "dem_1141_POL:southern_song",
+        "dem_1141_POL:jin",
+        "dem_1141_POL:western_xia"
+      ],
+      "prev_snapshot_id": "s_1126",
+      "ghost_diff_meta": {
+        "added_features": [
+          "dem_1141_POL:southern_song",
+          "dem_1141_POL:jin",
+          "dem_1141_POL:western_xia"
+        ],
+        "removed_features": [
+          "dem_1126_POL:northern_song",
+          "dem_1126_POL:jin",
+          "dem_1126_POL:western_xia"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h3_nsong_late",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_1141",
+      "ce_year": 1141,
+      "dynasty": "南宋",
+      "title": "紹興和議·淮水秦嶺定界（DEM拓撲版）",
+      "polity_feature_ids": [
+        "dem_1141_POL:southern_song",
+        "dem_1141_POL:jin",
+        "dem_1141_POL:western_xia"
+      ],
+      "prev_snapshot_id": "s_1127",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h4_ssong_qingmid",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_1234",
+      "ce_year": 1234,
+      "dynasty": "南宋",
+      "title": "端平滅金·宋蒙接壤",
+      "polity_feature_ids": [
+        "gb_dyn_南宋",
+        "dem_1279_yuan_dade"
+      ],
+      "prev_snapshot_id": "s_1141",
+      "ghost_diff_meta": {
+        "added_features": [
+          "gb_dyn_南宋",
+          "dem_1279_yuan_dade"
+        ],
+        "removed_features": [
+          "dem_1141_POL:southern_song",
+          "dem_1141_POL:jin",
+          "dem_1141_POL:western_xia"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h4_ssong_qingmid",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_1271",
+      "ce_year": 1271,
+      "dynasty": "元",
+      "title": "忽必烈定國號大元",
+      "polity_feature_ids": [
+        "dem_1279_yuan_dade",
+        "gb_dyn_南宋"
+      ],
+      "prev_snapshot_id": "s_1234",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": true
+      },
+      "hydrology_era_id": "h4_ssong_qingmid",
+      "province_layer_era": "yuan_12xingsheng"
+    },
+    {
+      "snapshot_id": "s_1279",
+      "ce_year": 1279,
+      "dynasty": "元",
+      "title": "崖山海戰·元統一全國",
+      "polity_feature_ids": [
+        "dem_1279_yuan_dade"
+      ],
+      "prev_snapshot_id": "s_1271",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [
+          "gb_dyn_南宋"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h4_ssong_qingmid",
+      "province_layer_era": "yuan_12xingsheng"
+    },
+    {
+      "snapshot_id": "s_1300",
+      "ce_year": 1300,
+      "dynasty": "元",
+      "title": "元大德行省極盛",
+      "polity_feature_ids": [
+        "dem_1279_yuan_dade"
+      ],
+      "prev_snapshot_id": "s_1279",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h4_ssong_qingmid",
+      "province_layer_era": "yuan_12xingsheng"
+    },
+    {
+      "snapshot_id": "s_1351",
+      "ce_year": 1351,
+      "dynasty": "元",
+      "title": "紅巾軍起義",
+      "polity_feature_ids": [
+        "dem_1279_yuan_dade"
+      ],
+      "prev_snapshot_id": "s_1300",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h4_ssong_qingmid",
+      "province_layer_era": "yuan_12xingsheng"
+    },
+    {
+      "snapshot_id": "s_1368",
+      "ce_year": 1368,
+      "dynasty": "明",
+      "title": "朱元璋稱帝·北伐克大都",
+      "polity_feature_ids": [
+        "dem_1415_ming_yongle"
+      ],
+      "prev_snapshot_id": "s_1351",
+      "ghost_diff_meta": {
+        "added_features": [
+          "dem_1415_ming_yongle"
+        ],
+        "removed_features": [
+          "dem_1279_yuan_dade"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h4_ssong_qingmid",
+      "province_layer_era": "ming_15sheng"
+    },
+    {
+      "snapshot_id": "s_1402",
+      "ce_year": 1402,
+      "dynasty": "明",
+      "title": "靖難之役·永樂登基",
+      "polity_feature_ids": [
+        "dem_1415_ming_yongle"
+      ],
+      "prev_snapshot_id": "s_1368",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h4_ssong_qingmid",
+      "province_layer_era": "ming_15sheng"
+    },
+    {
+      "snapshot_id": "s_1415",
+      "ce_year": 1415,
+      "dynasty": "明",
+      "title": "永樂十三年·兩京十三省定型",
+      "polity_feature_ids": [
+        "dem_1415_ming_yongle"
+      ],
+      "prev_snapshot_id": "s_1402",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h4_ssong_qingmid",
+      "province_layer_era": "ming_15sheng"
+    },
+    {
+      "snapshot_id": "s_1449",
+      "ce_year": 1449,
+      "dynasty": "明",
+      "title": "土木堡之變",
+      "polity_feature_ids": [
+        "dem_1415_ming_yongle"
+      ],
+      "prev_snapshot_id": "s_1415",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h4_ssong_qingmid",
+      "province_layer_era": "ming_15sheng"
+    },
+    {
+      "snapshot_id": "s_1550",
+      "ce_year": 1550,
+      "dynasty": "明",
+      "title": "庚戌之變·九邊防線",
+      "polity_feature_ids": [
+        "dem_1415_ming_yongle"
+      ],
+      "prev_snapshot_id": "s_1449",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h4_ssong_qingmid",
+      "province_layer_era": "ming_15sheng"
+    },
+    {
+      "snapshot_id": "s_1618",
+      "ce_year": 1618,
+      "dynasty": "明",
+      "title": "薩爾滸前夕·後金興起",
+      "polity_feature_ids": [
+        "dem_1415_ming_yongle"
+      ],
+      "prev_snapshot_id": "s_1550",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h4_ssong_qingmid",
+      "province_layer_era": "ming_15sheng"
+    },
+    {
+      "snapshot_id": "s_1644",
+      "ce_year": 1644,
+      "dynasty": "清",
+      "title": "甲申之變·清軍入關",
+      "polity_feature_ids": [
+        "gb_dyn_清",
+        "dem_1415_ming_yongle"
+      ],
+      "prev_snapshot_id": "s_1618",
+      "ghost_diff_meta": {
+        "added_features": [
+          "gb_dyn_清"
+        ],
+        "removed_features": [],
+        "changed": true
+      },
+      "hydrology_era_id": "h4_ssong_qingmid",
+      "province_layer_era": "ming_15sheng"
+    },
+    {
+      "snapshot_id": "s_1683",
+      "ce_year": 1683,
+      "dynasty": "清",
+      "title": "康熙平定台灣",
+      "polity_feature_ids": [
+        "gb_dyn_清"
+      ],
+      "prev_snapshot_id": "s_1644",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [
+          "dem_1415_ming_yongle"
+        ],
+        "changed": true
+      },
+      "hydrology_era_id": "h4_ssong_qingmid",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_1759",
+      "ce_year": 1759,
+      "dynasty": "清",
+      "title": "乾隆平定新疆·全盛版圖",
+      "polity_feature_ids": [
+        "gb_dyn_清"
+      ],
+      "prev_snapshot_id": "s_1683",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h4_ssong_qingmid",
+      "province_layer_era": null
+    },
+    {
+      "snapshot_id": "s_1911",
+      "ce_year": 1911,
+      "dynasty": "清",
+      "title": "宣統三年·辛亥前夕",
+      "polity_feature_ids": [
+        "gb_dyn_清"
+      ],
+      "prev_snapshot_id": "s_1759",
+      "ghost_diff_meta": {
+        "added_features": [],
+        "removed_features": [],
+        "changed": false
+      },
+      "hydrology_era_id": "h5_lateqing",
+      "province_layer_era": null
+    }
+  ],
+  "dem_upgraded_snapshots": 31
+}
