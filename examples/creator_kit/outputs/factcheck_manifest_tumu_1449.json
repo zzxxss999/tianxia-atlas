@@ -1,0 +1,30 @@
+{
+  "schema": "historical_drama_factcheck_v1_1",
+  "license": "CC-BY-4.0",
+  "code_license": "MIT",
+  "data_license": "CC-BY-4.0",
+  "card_id": "tumu_1449",
+  "year": 1449,
+  "output_png": "factcheck_9x16_tumu_1449.png",
+  "output_srt": "factcheck_tumu_1449.srt",
+  "dimensions": [
+    1080,
+    1920
+  ],
+  "screen_assertable": true,
+  "polity_narrative_only": true,
+  "citation_display": "《明史·卷010》",
+  "source_verbatim": "甲子，京師聞敗，羣臣聚哭於朝，侍講徐珵請南遷，兵部侍郎于謙不可。",
+  "dem_rendered": true,
+  "text_layout_audit": {
+    "headline_lines": 1,
+    "claim_lines": 2,
+    "source_lines": 1,
+    "takeaway_lines": 2,
+    "zero_truncation_verified": true,
+    "map_box_px": [
+      1016,
+      1094
+    ]
+  }
+}

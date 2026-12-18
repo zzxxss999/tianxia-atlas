@@ -135,9 +135,11 @@ def build_master_plate(mount: dict, dem_arr, plate_w=5120, plate_h=2880):
     wash_layer = Image.new("RGBA", (plate_w, plate_h), (0, 0, 0, 0))
     line_layer = Image.new("RGBA", (plate_w, plate_h), (0, 0, 0, 0))
     ghost_layer = Image.new("RGBA", (plate_w, plate_h), (0, 0, 0, 0))
+    text_layer = Image.new("RGBA", (plate_w, plate_h), (0, 0, 0, 0))
     wd = ImageDraw.Draw(wash_layer)
     ld = ImageDraw.Draw(line_layer)
     gd = ImageDraw.Draw(ghost_layer)
+    td = ImageDraw.Draw(text_layer)
 
     fstore = {
         (f.get("id") or f["properties"]["feature_id"]): f
@@ -256,65 +258,139 @@ def build_master_plate(mount: dict, dem_arr, plate_w=5120, plate_h=2880):
             if fid not in cur_set and fid in fstore:
                 draw_geom(gd, fstore[fid]["geometry"], outline=(208, 42, 30, 230), lw=8, dashed=True, smooth=True)
 
-    # 4. Large Chinese Polity Labels + Collision-Free Regional City Labels
+    # 4. Large Chinese Polity Labels + Collision-Free & Post-Camera Edge-Safe Regional City Labels
     f_pol = load_font(104)
     f_city = load_font(44)
     f_pin = load_font(56)
 
     pm = mount["layers"]["place_marker"]
     tpx, tpy = proj(pm["lon"], pm["lat"])
-    # Approximate tail-frame zoomed viewport box (zoom=2.15 centered near target) so polity labels never clip at top/bottom edge!
-    tail_hw = (plate_w / 2.15) * 0.44
-    tail_hh = (plate_h / 2.15) * 0.42
-    safe_x0 = max(180, int(tpx - tail_hw))
-    safe_x1 = min(plate_w - 320, int(tpx + tail_hw))
-    safe_y0 = max(200, int(tpy - tail_hh))
-    safe_y1 = min(plate_h - 200, int(tpy + tail_hh))
+
+    def _cam_box(u_val: float):
+        z = 1.0 + 1.15 * u_val
+        sw, sh = plate_w / z, plate_h / z
+        cx_c = plate_w * 0.58 * (1.0 - u_val) + tpx * u_val
+        cy_c = plate_h * 0.56 * (1.0 - u_val) + tpy * u_val
+        sx_c = max(0.0, min(plate_w - sw, cx_c - sw / 2.0))
+        sy_c = max(0.0, min(plate_h - sh, cy_c - sh / 2.0))
+        return (sx_c, sy_c, sx_c + sw, sy_c + sh, sw, sh)
+
+    head_box = _cam_box(0.0)
+    tail_box = _cam_box(1.0)
+    check_boxes = [head_box, tail_box]
+
+    def _is_completely_inside(bb, cbox, margin_frac=0.025):
+        sx_c, sy_c, ex_c, ey_c, sw_c, sh_c = cbox
+        mx, my = sw_c * margin_frac, sh_c * margin_frac
+        return (bb[0] >= sx_c + mx and bb[2] <= ex_c - mx and bb[1] >= sy_c + my and bb[3] <= ey_c - my)
+
+    def _is_completely_outside(bb, cbox, pad=12.0):
+        sx_c, sy_c, ex_c, ey_c, _, _ = cbox
+        return (bb[2] <= sx_c - pad or bb[0] >= ex_c + pad or bb[3] <= sy_c - pad or bb[1] >= ey_c + pad)
+
+    def _is_edge_safe(bb):
+        # On head frame (u=0): must be strictly inside safe margin; on tail frame (u=1): strictly inside OR strictly outside (never straddling!)
+        if not _is_completely_inside(bb, head_box, margin_frac=0.02):
+            return False
+        return _is_completely_inside(bb, tail_box, margin_frac=0.03) or _is_completely_outside(bb, tail_box, pad=12.0)
 
     placed_bboxes = []
     def _intersects(b1, b2, pad=26):
         return not (b1[2] + pad < b2[0] or b2[2] + pad < b1[0] or b1[3] + pad < b2[1] or b2[3] + pad < b1[1])
 
-    # Reserve primary target pin + label bbox first
-    pin_w = int(ld.textlength(pm["name"], font=f_pin))
-    placed_bboxes.append((tpx - 36, tpy - 42, tpx + 44 + pin_w, tpy + 44))
+    # Reserve primary target pin + label bbox first (flip left if right side would clip tail edge)
+    pin_w = int(td.textlength(pm["name"], font=f_pin))
+    pin_lbl_x = int(tpx + 34)
+    pin_bb = (int(tpx - 36), int(tpy - 42), int(tpx + 44 + pin_w), int(tpy + 44))
+    if not _is_completely_inside(pin_bb, tail_box, margin_frac=0.03):
+        pin_lbl_x = int(tpx - 34 - pin_w)
+        pin_bb = (int(tpx - 44 - pin_w), int(tpy - 42), int(tpx + 36), int(tpy + 44))
+    placed_bboxes.append(pin_bb)
 
+    # Tail-frame inner safe box for gentle clamping of nearby polity labels
+    tx0, ty0, tx1, ty1, tsw, tsh = tail_box
+    safe_x0 = int(tx0 + tsw * 0.05)
+    safe_x1 = int(tx1 - tsw * 0.05)
+    safe_y0 = int(ty0 + tsh * 0.06)
+    safe_y1 = int(ty1 - tsh * 0.06)
+
+    rendered_pol_names = []
+    polity_overlaps_skipped = 0
+    candidate_offsets = [
+        (0, 0), (0, 140), (0, -140), (180, 0), (-180, 0),
+        (0, 260), (0, -260), (220, 140), (-220, 140), (220, -140), (-220, -140),
+        (360, 0), (-360, 0), (0, 380), (0, -380),
+    ]
     for nm, lx, ly in pol_labels:
-        px, py = proj(lx, ly)
-        # Clamp polity label gently into safe box if it sits near top/edge of tail frame
-        px = max(safe_x0, min(safe_x1, px))
-        py = max(safe_y0, min(safe_y1, py))
-        nw = int(ld.textlength(nm, font=f_pol))
-        x0, y0 = int(px - nw // 2), int(py - 54)
-        bb = (x0, y0, x0 + nw, y0 + 112)
-        # Shift slightly down/up if colliding with target pin
-        if any(_intersects(bb, ob, pad=20) for ob in placed_bboxes):
-            y0 = min(safe_y1 - 80, y0 + 130)
-            bb = (x0, y0, x0 + nw, y0 + 112)
-        draw_text_halo(ld, (x0, y0), nm, f_pol, fill=(252, 246, 230, 240), halo=(42, 30, 20, 210), r=4)
-        placed_bboxes.append(bb)
+        px_raw, py_raw = proj(lx, ly)
+        nw = int(td.textlength(nm, font=f_pol))
+        nh = 112
+        # If raw polity centroid is near or inside tail frame, prefer keeping it inside tail safe box; otherwise keep at raw head position if outside tail
+        base_candidates = []
+        clamped_px = max(safe_x0 + nw // 2, min(safe_x1 - nw // 2, px_raw))
+        clamped_py = max(safe_y0 + nh // 2, min(safe_y1 - nh // 2, py_raw))
+        base_candidates.append((clamped_px, clamped_py))
+        if (px_raw, py_raw) != (clamped_px, clamped_py):
+            base_candidates.append((px_raw, py_raw))
+
+        chosen_bb = None
+        for bpx, bpy in base_candidates:
+            for dx, dy in candidate_offsets:
+                cx0 = int(bpx + dx - nw // 2)
+                cy0 = int(bpy + dy - nh // 2)
+                cand_bb = (cx0, cy0, cx0 + nw, cy0 + nh)
+                if not _is_edge_safe(cand_bb):
+                    continue
+                if any(_intersects(cand_bb, ob, pad=24) for ob in placed_bboxes):
+                    continue
+                chosen_bb = cand_bb
+                break
+            if chosen_bb is not None:
+                break
+        if chosen_bb is None:
+            polity_overlaps_skipped += 1
+            continue
+        draw_text_halo(td, (chosen_bb[0], chosen_bb[1]), nm, f_pol, fill=(252, 246, 230, 240), halo=(42, 30, 20, 210), r=4)
+        placed_bboxes.append(chosen_bb)
+        rendered_pol_names.append(nm)
 
     city_overlaps_skipped = 0
     for _, cname, clon, clat in load_top_cities(mlon0, mlat0, mlon1, mlat1, pm["location_id"]):
         cxp, cyp = proj(clon, clat)
-        cw = int(ld.textlength(cname, font=f_city))
-        cbb = (cxp - 12, cyp - 28, cxp + 20 + cw, cyp + 28)
-        if any(_intersects(cbb, ob, pad=28) for ob in placed_bboxes):
+        cw = int(td.textlength(cname, font=f_city))
+        cbb = (int(cxp - 12), int(cyp - 28), int(cxp + 20 + cw), int(cyp + 28))
+        if not _is_edge_safe(cbb) or any(_intersects(cbb, ob, pad=28) for ob in placed_bboxes):
             city_overlaps_skipped += 1
             continue
-        ld.ellipse([cxp - 10, cyp - 10, cxp + 10, cyp + 10], fill=(48, 36, 26, 230), outline=(248, 242, 228, 240), width=3)
-        draw_text_halo(ld, (cxp + 16, cyp - 24), cname, f_city, fill=(250, 244, 230, 240), halo=(32, 24, 18, 220), r=2)
+        td.ellipse([cxp - 10, cyp - 10, cxp + 10, cyp + 10], fill=(48, 36, 26, 230), outline=(248, 242, 228, 240), width=3)
+        draw_text_halo(td, (cxp + 16, cyp - 24), cname, f_city, fill=(250, 244, 230, 240), halo=(32, 24, 18, 220), r=2)
         placed_bboxes.append(cbb)
 
-    # 5. Primary Target Pin
+    # 5. Primary Target Pin (drawn on text_layer so ghost dashed lines stay underneath)
     px, py = tpx, tpy
     pin_col = (204, 38, 28, 255) if pm["screen_assertable"] else (140, 110, 70, 230)
-    ld.ellipse([px - 24, py - 24, px + 24, py + 24], fill=pin_col, outline=(255, 252, 244, 255), width=6)
-    draw_text_halo(ld, (px + 34, py - 32), pm["name"], f_pin, fill=(255, 250, 236, 255), halo=(110, 20, 14, 245), r=4)
+    td.ellipse([px - 24, py - 24, px + 24, py + 24], fill=pin_col, outline=(255, 252, 244, 255), width=6)
+    draw_text_halo(td, (pin_lbl_x, py - 32), pm["name"], f_pin, fill=(255, 250, 236, 255), halo=(110, 20, 14, 245), r=4)
 
-    base_plate = Image.alpha_composite(base_rgb, line_layer).convert("RGB")
-    ghost_plate = Image.alpha_composite(Image.alpha_composite(base_rgb, line_layer), ghost_layer).convert("RGB")
-    return base_plate, ghost_plate, {"plate_w": plate_w, "plate_h": plate_h, "target_px": [px, py], "polity_labels_rendered": [nm for nm, _, _ in pol_labels], "label_overlap_count": sum(1 for i in range(len(placed_bboxes)) for j in range(i + 1, len(placed_bboxes)) if _intersects(placed_bboxes[i], placed_bboxes[j], pad=0)), "city_overlaps_skipped": city_overlaps_skipped}
+    # Composite order: base -> line_layer -> (ghost_layer) -> text_layer (ghost dashes NEVER cross over text!)
+    base_plate = Image.alpha_composite(Image.alpha_composite(base_rgb, line_layer), text_layer).convert("RGB")
+    ghost_plate = Image.alpha_composite(
+        Image.alpha_composite(Image.alpha_composite(base_rgb, line_layer), ghost_layer),
+        text_layer,
+    ).convert("RGB")
+
+    overlap_cnt = sum(1 for i in range(len(placed_bboxes)) for j in range(i + 1, len(placed_bboxes)) if _intersects(placed_bboxes[i], placed_bboxes[j], pad=0))
+    edge_clip_cnt = sum(1 for bb in placed_bboxes if not _is_edge_safe(bb))
+    return base_plate, ghost_plate, {
+        "plate_w": plate_w,
+        "plate_h": plate_h,
+        "target_px": [px, py],
+        "polity_labels_rendered": rendered_pol_names,
+        "label_overlap_count": overlap_cnt,
+        "edge_clip_count": edge_clip_cnt,
+        "polity_overlaps_skipped": polity_overlaps_skipped,
+        "city_overlaps_skipped": city_overlaps_skipped,
+    }
 
 def emit_filmkit_pkg(mount: dict, base_plate: Image.Image, ghost_plate: Image.Image, meta: dict, pkg_dir: pathlib.Path, dur: float):
     pkg_dir.mkdir(parents=True, exist_ok=True)
@@ -322,12 +398,15 @@ def emit_filmkit_pkg(mount: dict, base_plate: Image.Image, ghost_plate: Image.Im
     ghost_plate.save(pkg_dir / "plate_ghost.jpg", quality=92)
     spec = {
         "schema": "filmkit_shot_spec_v1_1",
+        "license": "CC-BY-4.0",
         "duration_sec": dur,
         "resolution": [3840, 2160],
         "zoom_range": [1.0, 2.15],
         "polity_fill_alpha": mount["layers"]["polity_fill"].get("alpha", 0.82),
         "polity_labels_rendered": meta.get("polity_labels_rendered", []),
         "label_overlap_count": meta.get("label_overlap_count", 0),
+        "edge_clip_count": meta.get("edge_clip_count", 0),
+        "polity_overlaps_skipped": meta.get("polity_overlaps_skipped", 0),
         "city_overlaps_skipped": meta.get("city_overlaps_skipped", 0),
         "vui_lock": "yuv420p+bt709(space/prim/trc)+tv+faststart",
         "target_px_norm": [meta["target_px"][0] / meta["plate_w"], meta["target_px"][1] / meta["plate_h"]],

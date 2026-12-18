@@ -1,0 +1,30 @@
+{
+  "schema": "historical_drama_factcheck_v1_1",
+  "license": "CC-BY-4.0",
+  "code_license": "MIT",
+  "data_license": "CC-BY-4.0",
+  "card_id": "fushun_1618",
+  "year": 1618,
+  "output_png": "factcheck_9x16_fushun_1618.png",
+  "output_srt": "factcheck_fushun_1618.srt",
+  "dimensions": [
+    1080,
+    1920
+  ],
+  "screen_assertable": true,
+  "polity_narrative_only": true,
+  "citation_display": "《明史·卷021》",
+  "source_verbatim": "夏四月甲辰，大清兵克撫順城，千總王命印死之。",
+  "dem_rendered": true,
+  "text_layout_audit": {
+    "headline_lines": 2,
+    "claim_lines": 2,
+    "source_lines": 1,
+    "takeaway_lines": 2,
+    "zero_truncation_verified": true,
+    "map_box_px": [
+      1016,
+      1040
+    ]
+  }
+}

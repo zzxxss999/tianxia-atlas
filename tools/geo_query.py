@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-geo_query.py (v0.6.0 Public L0) — Creator-Grade Zero-Coord Historical GIS Service:
+geo_query.py (v0.8.0 Public L0) — Creator-Grade Zero-Coord Historical GIS Service:
 - Self-contained homophone quarantine (zero sibling-package failure)
 - Canonical entity deduplication (merges duplicate IDs within 0.15 deg + same name/alias)
 - Multi-aspect creator renders: --aspect 16:9 (1920x1080) | 9:16 (1080x1920 Shorts/Douyin) | 1:1 (1080x1080)
@@ -284,8 +284,8 @@ def query_year_place(year: int, place: str, ghost_prev: int = None):
     if match_type == "quarantined_homophone":
         return {
             "found": False,
-            "atlas_version": "historical_atlas_v0_6_0",
-            "cli_version": "v0.6.0",
+            "atlas_version": "historical_atlas_v0_1_0",
+            "cli_version": "v0.8.0",
             "query": {"year": year, "place": place},
             "error": "quarantined_homophone",
             "quarantined_homophone_warning": (
@@ -298,8 +298,8 @@ def query_year_place(year: int, place: str, ghost_prev: int = None):
     if rec is None:
         return {
             "found": False,
-            "atlas_version": "historical_atlas_v0_6_0",
-            "cli_version": "v0.6.0",
+            "atlas_version": "historical_atlas_v0_1_0",
+            "cli_version": "v0.8.0",
             "query": {"year": year, "place": place},
             "error": "place_not_found",
             "dem_available": (dem_label != "parchment_flat"),
@@ -352,8 +352,8 @@ def query_year_place(year: int, place: str, ghost_prev: int = None):
     ambiguous = (len(top5) > 1)
     out = {
         "found": True,
-        "atlas_version": "historical_atlas_v0_6_0",
-        "cli_version": "v0.6.0",
+        "atlas_version": "historical_atlas_v0_1_0",
+        "cli_version": "v0.8.0",
         "query": {"year": year, "place": place, "ghost_prev": ghost_prev},
         "resolved_place": {
             "location_id": rec["location_id"], "name": rec["name"],
@@ -702,7 +702,7 @@ def render_wargame_png(result: dict, out_png: pathlib.Path, aspect="16:9_hd"):
     out = Image.alpha_composite(img, overlay).convert("RGB")
     d = ImageDraw.Draw(out)
     yr = result["query"]["year"]
-    hud = f"來源：天下疆域（CC BY 4.0）| {yr}年·{snap['dynasty']}（{'/'.join(pol_labels)}）| {rp['name']} | {aspect}"
+    hud = f"來源：長河敘事地理（CC BY 4.0）| {yr}年·{snap['dynasty']}（{'/'.join(pol_labels)}）| {rp['name']} | {aspect}"
     top_y = 140 if height > width else 14
     bar_h = 46 if height > width else 38
     d.rectangle([16, top_y, width - 16, top_y + bar_h], fill=(38, 32, 26))
@@ -712,7 +712,7 @@ def render_wargame_png(result: dict, out_png: pathlib.Path, aspect="16:9_hd"):
     return str(out_png), dem_src, (width, height)
 
 def main():
-    ap = argparse.ArgumentParser(description="Historical Geo Query v0.6.0 Creator-Grade Zero-Coord Query, Multi-Aspect Renderer & Storyboard Kit")
+    ap = argparse.ArgumentParser(description="Historical Geo Query v0.8.0 Creator-Grade Zero-Coord Query, Multi-Aspect Renderer & Storyboard Kit")
     ap.add_argument("--year", type=int, default=None)
     ap.add_argument("--place", type=str, default=None)
     ap.add_argument("--ghost-prev", type=int, default=None)

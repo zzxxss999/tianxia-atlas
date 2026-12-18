@@ -1,0 +1,30 @@
+{
+  "schema": "historical_drama_factcheck_v1_1",
+  "license": "CC-BY-4.0",
+  "code_license": "MIT",
+  "data_license": "CC-BY-4.0",
+  "card_id": "anshi_755",
+  "year": 755,
+  "output_png": "factcheck_9x16_anshi_755.png",
+  "output_srt": "factcheck_anshi_755.srt",
+  "dimensions": [
+    1080,
+    1920
+  ],
+  "screen_assertable": true,
+  "polity_narrative_only": true,
+  "citation_display": "《舊唐書·卷107》",
+  "source_verbatim": "十四年十一月，安祿山反於范陽，其月制以琬為征討元帥，高仙芝為副，令仙芝征河、隴兵募屯於陜郡以禦之。",
+  "dem_rendered": true,
+  "text_layout_audit": {
+    "headline_lines": 2,
+    "claim_lines": 2,
+    "source_lines": 2,
+    "takeaway_lines": 2,
+    "zero_truncation_verified": true,
+    "map_box_px": [
+      1016,
+      1000
+    ]
+  }
+}

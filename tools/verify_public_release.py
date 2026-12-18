@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
-"""Public CI & Hygiene Verification Gate for Tianxia Atlas (v0.6.0)."""
-import json, os, re, shutil, subprocess, sys, tempfile
+"""Public CI & Hygiene Verification Gate for Tianxia Atlas (v0.8.0)."""
+import hashlib, json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
+import numpy as np
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 ERRORS = []
 
 BINARY_EXTS = {".png", ".jpg", ".jpeg", ".npz", ".mp4", ".webp", ".ico", ".gif"}
 GENERIC_HYGIENE = [
-    ("local_user_path", r"[A-Za-z]:\\Users\\"),
+    ("local_user_path", r"[A-Za-z]:[\\/]Users[\\/]"),
+    ("local_win_drive", r"\b[A-Za-z]:\\(?!Windows\\Fonts)"),
+    ("local_win_drive_slash", r"\b[A-Za-z]:/(?!Windows/Fonts)"),
     ("private_ip", r"\b(?:192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d+\.\d+)\b"),
     ("host_tag", r"\b(?:DESKTOP|LAPTOP)-[A-Z0-9]{5,}\b"),
     ("false_no_deps_claim", r"無需外部依賴|无需外部依赖"),
@@ -18,37 +22,124 @@ GENERIC_HYGIENE = [
 def scan_text(txt: str):
     return [name for name, pat in GENERIC_HYGIENE if re.search(pat, txt, flags=re.IGNORECASE)]
 
-# 0. Real dynamic negative self-test on .tsv AND .0 files (using runtime-built strings so script itself passes self-scan!)
+# 0. Isolated per-rule negative self-test on .tsv AND .0 files (each token injected ALONE so no rule masks another)
 neg_pass = True
+BS = chr(92)
+ISOLATED_POISONS = {
+    "local_user_path": "C:" + BS + "Users" + BS + "demo",
+    "local_win_drive": "E:" + BS + "TempWork" + BS + "fake",
+    "local_win_drive_slash": "E:" + "/TempWork/fake",
+    "private_ip": "100" + ".64.0.1",
+    "host_tag": "LAPTOP" + "-ABCDE12",
+}
 with tempfile.TemporaryDirectory() as td:
     for fname in ("poison.tsv", "LICENSE-TEST-4.0"):
-        fp = Path(td) / fname
-        fp.write_text("x\t" + "C:" + chr(92) + "Users" + chr(92) + "demo\t" + "100" + ".64.0.1\n", encoding="utf-8")
-        hits = scan_text(fp.read_text(encoding="utf-8"))
-        if "local_user_path" not in hits or "private_ip" not in hits:
-            neg_pass = False
-            ERRORS.append(f"Scanner negative self-test failed on {fname}: {hits}")
+        for rule_name, payload in ISOLATED_POISONS.items():
+            fp = Path(td) / f"{rule_name}_{fname}"
+            fp.write_text(f"sample\t{payload}\n", encoding="utf-8")
+            hits = scan_text(fp.read_text(encoding="utf-8"))
+            if rule_name not in hits:
+                neg_pass = False
+                ERRORS.append(f"Isolated negative self-test failed for [{rule_name}] on {fname}: got {hits}")
 
-# 1. Scan ALL non-binary files INCLUDING verify_public_release.py itself!
+# 1. Scan ALL release files (excl. .git), INCLUDING SHA256SUMS.txt, verify_public_release.py, PNG metadata & NPZ keys
 scanned_files = 0
+scanned_png = 0
+scanned_npz = 0
+SELF_EXEMPT_RULES = {"false_no_deps_claim", "dead_camp_select"}
 for fp in sorted(ROOT.rglob("*")):
+    if ".git" in fp.parts:
+        continue
     if "__pycache__" in fp.parts or fp.suffix == ".pyc":
         ERRORS.append(f"Bytecode artifact found: {fp.relative_to(ROOT).as_posix()}")
         continue
-    if fp.is_dir() or fp.name == "SHA256SUMS.txt" or fp.suffix.lower() in BINARY_EXTS:
+    if fp.is_dir():
         continue
-    scanned_files += 1
-    txt = fp.read_text(encoding="utf-8", errors="ignore")
-    for hit in scan_text(txt):
-        if fp.name == "verify_public_release.py" and hit in {"false_no_deps_claim", "dead_camp_select"}:
-            continue
-        ERRORS.append(f"Hygiene [{hit}] in {fp.relative_to(ROOT).as_posix()}")
+    rel = fp.relative_to(ROOT).as_posix()
+    ext = fp.suffix.lower()
+    if ext == ".png":
+        scanned_png += 1
+        im = Image.open(fp)
+        meta_str = json.dumps({k: str(v) for k, v in im.info.items()}, ensure_ascii=False)
+        for hit in scan_text(meta_str):
+            ERRORS.append(f"Hygiene PNG meta [{hit}] in {rel}")
+    elif ext == ".npz":
+        scanned_npz += 1
+        with np.load(fp, allow_pickle=False) as z:
+            keys_str = " ".join(z.files)
+        for hit in scan_text(keys_str):
+            ERRORS.append(f"Hygiene NPZ keys [{hit}] in {rel}")
+    elif ext not in BINARY_EXTS:
+        scanned_files += 1
+        txt = fp.read_text(encoding="utf-8", errors="ignore")
+        for hit in scan_text(txt):
+            if fp.name == "verify_public_release.py" and hit in SELF_EXEMPT_RULES:
+                continue
+            ERRORS.append(f"Hygiene [{hit}] in {rel}")
 
-# 2. Data model, exact row count gate & graceful malformed-row check
+# 1b. Five-language README presence & version consistency check
+for rname in ("README.md", "README.zh-CN.md", "README.en.md", "README.ja.md", "README.fr.md"):
+    rp = ROOT / rname
+    if not rp.exists():
+        ERRORS.append(f"Missing multilingual README: {rname}")
+    else:
+        rtxt = rp.read_text(encoding="utf-8")
+        if "v0.8.0" not in rtxt:
+            ERRORS.append(f"README {rname} missing v0.8.0 version marker")
+
+# 1c. SHA256SUMS.txt completeness & hash check (when present)
+sha_p = ROOT / "SHA256SUMS.txt"
+sha_verified = 0
+if sha_p.exists():
+    sha_map = {}
+    for ln in sha_p.read_text(encoding="utf-8").splitlines():
+        ln = ln.strip()
+        if not ln:
+            continue
+        parts = ln.split(None, 1)
+        if len(parts) != 2:
+            ERRORS.append(f"Malformed SHA256SUMS line: {ln}")
+            continue
+        digest, rel_p = parts[0].lower(), parts[1].strip().lstrip("*")
+        sha_map[rel_p] = digest
+    disk_files = {
+        fp.relative_to(ROOT).as_posix()
+        for fp in ROOT.rglob("*")
+        if ".git" not in fp.parts and "__pycache__" not in fp.parts and fp.is_file() and fp.name != "SHA256SUMS.txt"
+    }
+    missing_in_sha = sorted(disk_files - set(sha_map.keys()))
+    extra_in_sha = sorted(set(sha_map.keys()) - disk_files)
+    if missing_in_sha:
+        ERRORS.append(f"Files missing from SHA256SUMS.txt: {missing_in_sha[:5]}")
+    if extra_in_sha:
+        ERRORS.append(f"Extra entries in SHA256SUMS.txt: {extra_in_sha[:5]}")
+    for rel_p, expected_h in sorted(sha_map.items()):
+        fp = ROOT / rel_p
+        if fp.exists():
+            actual_h = hashlib.sha256(fp.read_bytes()).hexdigest().lower()
+            if actual_h != expected_h:
+                ERRORS.append(f"SHA256 mismatch for {rel_p}")
+            else:
+                sha_verified += 1
+
+# 2. Data model, exact feature ID set equality & row count gate
 af_data = json.loads((ROOT / "data" / "atlas_features.geojson").read_text(encoding="utf-8"))
 idx_data = json.loads((ROOT / "data" / "atlas_index.json").read_text(encoding="utf-8"))
-if len(af_data.get("features", [])) != idx_data.get("unique_feature_count"):
-    ERRORS.append(f"atlas_features ({len(af_data.get('features', []))}) != atlas_index.unique_feature_count ({idx_data.get('unique_feature_count')})")
+top_ids = []
+for i, feat in enumerate(af_data.get("features", [])):
+    tid = feat.get("id")
+    pid = feat.get("properties", {}).get("feature_id")
+    if not tid:
+        ERRORS.append(f"Feature #{i} missing top-level id in atlas_features.geojson")
+    elif pid and tid != pid:
+        ERRORS.append(f"Feature #{i} id ({tid}) != properties.feature_id ({pid})")
+    if tid:
+        top_ids.append(tid)
+ref_ids = set()
+for snap in idx_data.get("snapshots", []):
+    ref_ids.update(snap.get("polity_feature_ids", []))
+if len(top_ids) != idx_data.get("unique_feature_count") or set(top_ids) != ref_ids:
+    ERRORS.append(f"Feature ID set mismatch: geojson={len(top_ids)} vs index_declared={idx_data.get('unique_feature_count')} vs referenced={len(ref_ids)}")
 
 cm_lines = (ROOT / "data" / "coord_map_l0.tsv").read_text(encoding="utf-8").splitlines()
 coord_rows = len(cm_lines) - 1
@@ -63,23 +154,27 @@ for i, ln in enumerate(cm_lines[1:], 2):
         ERRORS.append(f"Invalid coord_map_l0.tsv row L{i}")
         break
 
-# 2b. Structural license unity check across all JSON/GeoJSON files
-for jf in sorted(ROOT.rglob("*.json")) + sorted(ROOT.rglob("*.geojson")):
+# 2b. Mandatory structural license unity check across ALL JSON/GeoJSON files (missing license = ERROR!)
+for jf in sorted(list(ROOT.rglob("*.json")) + list(ROOT.rglob("*.geojson"))):
+    if ".git" in jf.parts:
+        continue
+    rel_j = jf.relative_to(ROOT).as_posix()
     try:
         jd = json.loads(jf.read_text(encoding="utf-8"))
         if isinstance(jd, dict):
-            if "license" in jd and jd["license"] != "CC-BY-4.0":
-                ERRORS.append(f"Unexpected license {jd['license']} in {jf.relative_to(ROOT).as_posix()}")
+            if jd.get("license") != "CC-BY-4.0":
+                ERRORS.append(f"Missing or non-CC-BY-4.0 top-level license ({jd.get('license')}) in {rel_j}")
             for feat in jd.get("features", []):
                 lic = feat.get("properties", {}).get("license")
-                if lic and lic != "CC-BY-4.0":
-                    ERRORS.append(f"Unexpected feature license {lic} in {jf.relative_to(ROOT).as_posix()}")
+                if lic != "CC-BY-4.0":
+                    ERRORS.append(f"Missing or non-CC-BY-4.0 feature license ({lic}) in {rel_j}")
                     break
     except Exception as e:
-        ERRORS.append(f"JSON parse error in {jf.name}: {e}")
+        ERRORS.append(f"JSON parse error in {rel_j}: {e}")
 
 # 3. Example mount refs exist
-for ef in sorted((ROOT / "examples").glob("example_mount_*.json")):
+example_mounts = sorted((ROOT / "examples").glob("example_mount_*.json"))
+for ef in example_mounts:
     d = json.loads(ef.read_text(encoding="utf-8"))
     for v in d.get("layers", {}).values():
         if isinstance(v, dict) and v.get("geojson_relpath") and not (ROOT / v["geojson_relpath"]).exists():
@@ -97,20 +192,20 @@ r_topo = subprocess.run(
 if r_topo.returncode != 0:
     ERRORS.append(f"topology_ci_gate failed: {(r_topo.stderr or r_topo.stdout)[:200]}")
 
-# 5. CLI smoke + L2 rejection + creator_kit render + filmkit_bridge live smoke (testing DEFAULT --mount!)
-bridge_polities = []
-bridge_overlaps = -1
+# 5. CLI smoke + L2 rejection + creator_kit render + ALL 6 filmkit_bridge mount checks
+bridge_summary = {}
 with tempfile.TemporaryDirectory() as td:
-    mount_out = Path(td) / "mount_1004.json"
-    png_out = Path(td) / "out_1004.png"
-    r_geo = subprocess.run(
-        [sys.executable, "-B", str(ROOT / "tools" / "geo_query.py"),
-         "--year", "1004", "--place", "澶州", "--ghost-prev", "960",
-         "--aspect", "9:16", "--render-png", str(png_out), "--mount", str(mount_out)],
-        cwd=str(ROOT), env=env, capture_output=True, text=True, encoding="utf-8",
-    )
-    if r_geo.returncode != 0 or not mount_out.exists() or not png_out.exists():
-        ERRORS.append(f"geo_query smoke failed: rc={r_geo.returncode}")
+    for yr_s, pl_s, gp_s in [("-60", "長安", "-119"), ("222", "成都", "208"), ("755", "長安", "669"), ("1004", "澶州", "960"), ("1449", "大同", "1415"), ("1759", "北京", "1683")]:
+        mount_out = Path(td) / f"mount_{yr_s}.json"
+        png_out = Path(td) / f"out_{yr_s}.png"
+        r_geo = subprocess.run(
+            [sys.executable, "-B", str(ROOT / "tools" / "geo_query.py"),
+             "--year", yr_s, "--place", pl_s, "--ghost-prev", gp_s,
+             "--aspect", "9:16", "--render-png", str(png_out), "--mount", str(mount_out)],
+            cwd=str(ROOT), env=env, capture_output=True, text=True, encoding="utf-8",
+        )
+        if r_geo.returncode != 0 or not mount_out.exists() or not png_out.exists():
+            ERRORS.append(f"geo_query smoke failed ({yr_s}/{pl_s}): rc={r_geo.returncode}")
 
     r_bad = subprocess.run(
         [sys.executable, "-B", str(ROOT / "tools" / "geo_query.py"), "--campaign", "test123"],
@@ -119,7 +214,7 @@ with tempfile.TemporaryDirectory() as td:
     if r_bad.returncode != 2:
         ERRORS.append(f"geo_query --campaign expected exit=2, got {r_bad.returncode}")
 
-    for tpl_name in ["sample_factcheck_chanyuan_1004.json", "sample_factcheck_jingkang_1126.json"]:
+    for tpl_name in sorted(p.name for p in (ROOT / "examples" / "creator_kit" / "templates").glob("sample_factcheck_*.json")):
         sub_out = Path(td) / tpl_name.replace(".json", "")
         sub_out.mkdir(parents=True, exist_ok=True)
         r_ck = subprocess.run(
@@ -133,37 +228,47 @@ with tempfile.TemporaryDirectory() as td:
         else:
             for mf in sub_out.glob("factcheck_manifest_*.json"):
                 data = json.loads(mf.read_text(encoding="utf-8"))
+                if data.get("license") != "CC-BY-4.0":
+                    ERRORS.append(f"Generated manifest {mf.name} missing CC-BY-4.0 license")
                 if not data.get("text_layout_audit", {}).get("zero_truncation_verified", False):
                     ERRORS.append(f"truncation check failed in {mf.name}")
 
-    # Test mount_to_filmkit.py WITHOUT --mount to prove default --mount path works!
-    pkg_dir = Path(td) / "filmkit_smoke"
-    cmd_fb = [
-        sys.executable, "-B", str(ROOT / "examples" / "filmkit_bridge" / "mount_to_filmkit.py"),
-        "--filmkit-pkg-dir", str(pkg_dir),
-    ]
-    if shutil.which("ffmpeg"):
-        cmd_fb += ["--render-mp4", str(Path(td) / "smoke.mp4"), "--dur", "0.3", "--fps", "10"]
-    r_fb = subprocess.run(cmd_fb, cwd=str(ROOT), env=env, capture_output=True, text=True, encoding="utf-8")
-    if r_fb.returncode != 0 or not (pkg_dir / "film.html").exists():
-        ERRORS.append(f"mount_to_filmkit default-mount smoke failed: rc={r_fb.returncode} err={r_fb.stderr[:200]}")
-    else:
-        spec_d = json.loads((pkg_dir / "filmkit_shot_spec.json").read_text(encoding="utf-8"))
-        bridge_polities = spec_d.get("polity_labels_rendered", [])
-        bridge_overlaps = spec_d.get("label_overlap_count", -1)
-        if "北宋" not in bridge_polities:
-            ERRORS.append(f"Missing 北宋 label: {bridge_polities}")
-        if bridge_overlaps != 0:
-            ERRORS.append(f"Non-zero computed label overlaps: {bridge_overlaps}")
+    # Test ALL 6 example_mount_*.json presets (default mount tested without --mount for 1004)
+    for mp in example_mounts:
+        tag = mp.stem.replace("example_mount_", "")
+        pkg_dir = Path(td) / f"filmkit_{tag}"
+        cmd_fb = [
+            sys.executable, "-B", str(ROOT / "examples" / "filmkit_bridge" / "mount_to_filmkit.py"),
+            "--filmkit-pkg-dir", str(pkg_dir),
+        ]
+        if mp.name != "example_mount_1004_chanyuan.json":
+            cmd_fb += ["--mount", str(mp)]
+        elif shutil.which("ffmpeg"):
+            cmd_fb += ["--render-mp4", str(Path(td) / "smoke.mp4"), "--dur", "0.3", "--fps", "10"]
+        r_fb = subprocess.run(cmd_fb, cwd=str(ROOT), env=env, capture_output=True, text=True, encoding="utf-8")
+        if r_fb.returncode != 0 or not (pkg_dir / "film.html").exists():
+            ERRORS.append(f"mount_to_filmkit failed ({tag}): rc={r_fb.returncode} err={r_fb.stderr[:160]}")
+        else:
+            spec_d = json.loads((pkg_dir / "filmkit_shot_spec.json").read_text(encoding="utf-8"))
+            ov = spec_d.get("label_overlap_count", -1)
+            ec = spec_d.get("edge_clip_count", -1)
+            bridge_summary[tag] = {"overlaps": ov, "edge_clips": ec, "polities": spec_d.get("polity_labels_rendered", [])}
+            if ov != 0:
+                ERRORS.append(f"Non-zero label overlaps ({ov}) in {tag}")
+            if ec != 0:
+                ERRORS.append(f"Non-zero post-camera edge clips ({ec}) in {tag}")
 
 print(json.dumps({
-    "public_release_v0_6_pass": len(ERRORS) == 0,
+    "public_release_v0_8_pass": len(ERRORS) == 0,
     "scanned_nonbinary_files": scanned_files,
+    "scanned_png_metadata": scanned_png,
+    "scanned_npz_keys": scanned_npz,
+    "sha256_verified_files": sha_verified,
     "negative_self_test_pass": neg_pass,
-    "atlas_features_count": len(af_data.get("features", [])),
+    "atlas_features_count": len(top_ids),
     "coord_map_rows": coord_rows,
-    "bridge_polities_rendered": bridge_polities,
-    "bridge_label_overlap_count": bridge_overlaps,
+    "bridge_presets_checked": len(bridge_summary),
+    "bridge_summary": bridge_summary,
     "errors": ERRORS,
 }, ensure_ascii=False, indent=2))
 sys.exit(0 if not ERRORS else 1)

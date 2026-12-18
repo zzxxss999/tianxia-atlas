@@ -1,10 +1,10 @@
 {
-  "version": "historical_atlas_v0_6_0",
+  "version": "historical_atlas_v0_8_0",
   "license": "CC-BY-4.0",
   "narrative_only": true,
   "snapshot_count": 64,
-  "unique_feature_count": 48,
-  "dedup_ratio": 2.62,
+  "unique_feature_count": 98,
+  "dedup_ratio": 2.12,
   "snapshots": [
     {
       "snapshot_id": "s_bc403",
@@ -255,9 +255,12 @@
       "snapshot_id": "s_bc214",
       "ce_year": -214,
       "dynasty": "秦",
-      "title": "秦築長城·開靈渠置嶺南三郡",
+      "title": "秦築長城·開靈渠置嶺南三郡（DEM拓撲四方版）",
       "polity_feature_ids": [
-        "dem_bc210_qin"
+        "dem_bc214_POL:qin",
+        "dem_bc214_POL:xiongnu",
+        "dem_bc214_POL:donghu",
+        "dem_bc214_POL:xirong_qiang"
       ],
       "prev_snapshot_id": "s_bc221",
       "ghost_diff_meta": {
@@ -327,9 +330,13 @@
       "snapshot_id": "s_bc119",
       "ce_year": -119,
       "dynasty": "西漢",
-      "title": "漠北之戰·置河西四郡",
+      "title": "漠北之戰·初置河西諸郡（DEM拓撲五方版）",
       "polity_feature_ids": [
-        "dem_1_western_han_xiyu"
+        "dem_bc119_POL:western_han",
+        "dem_bc119_POL:nanyue",
+        "dem_bc119_POL:xiongnu",
+        "dem_bc119_POL:xiyu_states",
+        "dem_bc119_POL:qiang_tibet"
       ],
       "prev_snapshot_id": "s_bc138",
       "ghost_diff_meta": {
@@ -344,9 +351,12 @@
       "snapshot_id": "s_bc60",
       "ce_year": -60,
       "dynasty": "西漢",
-      "title": "設西域都護府",
+      "title": "設西域都護府·西漢極盛（DEM拓撲四方版）",
       "polity_feature_ids": [
-        "dem_1_western_han_xiyu"
+        "dem_bc60_POL:western_han",
+        "dem_bc60_POL:xiongnu",
+        "dem_bc60_POL:fuyu_xianbei",
+        "dem_bc60_POL:qiang_tibet"
       ],
       "prev_snapshot_id": "s_bc119",
       "ghost_diff_meta": {
@@ -363,7 +373,10 @@
       "dynasty": "西漢",
       "title": "平帝元始年間版圖",
       "polity_feature_ids": [
-        "dem_1_western_han_xiyu"
+        "dem_bc60_POL:western_han",
+        "dem_bc60_POL:xiongnu",
+        "dem_bc60_POL:fuyu_xianbei",
+        "dem_bc60_POL:qiang_tibet"
       ],
       "prev_snapshot_id": "s_bc60",
       "ghost_diff_meta": {
@@ -462,11 +475,13 @@
       "snapshot_id": "s_222",
       "ce_year": 222,
       "dynasty": "三國",
-      "title": "夷陵之戰·三國鼎立定型",
+      "title": "夷陵之戰·三國鼎立定型（DEM拓撲五方版）",
       "polity_feature_ids": [
-        "dem_222_曹魏",
-        "dem_222_蜀漢",
-        "dem_222_孫吳"
+        "dem_222_POL:cao_wei",
+        "dem_222_POL:shu_han",
+        "dem_222_POL:sun_wu",
+        "dem_222_POL:xianbei",
+        "dem_222_POL:qiang_tibet"
       ],
       "prev_snapshot_id": "s_208",
       "ghost_diff_meta": {
@@ -720,9 +735,11 @@
       "snapshot_id": "s_669",
       "ce_year": 669,
       "dynasty": "唐",
-      "title": "唐高宗總章極盛版圖",
+      "title": "唐高宗總章極盛（DEM拓撲三方版：唐/吐蕃/靺鞨）",
       "polity_feature_ids": [
-        "dem_755_tang_anxi"
+        "dem_669_POL:tang",
+        "dem_669_POL:tubo",
+        "dem_669_POL:mohe"
       ],
       "prev_snapshot_id": "s_630",
       "ghost_diff_meta": {
@@ -739,7 +756,11 @@
       "dynasty": "唐",
       "title": "開元盛世·設十節度使",
       "polity_feature_ids": [
-        "dem_755_tang_anxi"
+        "dem_755_POL:tang",
+        "dem_755_POL:tubo",
+        "dem_755_POL:huihe",
+        "dem_755_POL:nanzhao",
+        "dem_755_POL:bohai"
       ],
       "prev_snapshot_id": "s_669",
       "ghost_diff_meta": {
@@ -754,9 +775,13 @@
       "snapshot_id": "s_755",
       "ce_year": 755,
       "dynasty": "唐",
-      "title": "安史之亂前夕",
+      "title": "安史之亂前夕·十節度使（DEM拓撲五方版）",
       "polity_feature_ids": [
-        "dem_755_tang_anxi"
+        "dem_755_POL:tang",
+        "dem_755_POL:tubo",
+        "dem_755_POL:huihe",
+        "dem_755_POL:nanzhao",
+        "dem_755_POL:bohai"
       ],
       "prev_snapshot_id": "s_713",
       "ghost_diff_meta": {
@@ -773,7 +798,11 @@
       "dynasty": "唐",
       "title": "安史平定·藩鎮林立",
       "polity_feature_ids": [
-        "dem_755_tang_anxi"
+        "dem_820_POL:tang",
+        "dem_820_POL:tubo",
+        "dem_820_POL:huihe",
+        "dem_820_POL:nanzhao",
+        "dem_820_POL:bohai"
       ],
       "prev_snapshot_id": "s_755",
       "ghost_diff_meta": {
@@ -788,9 +817,13 @@
       "snapshot_id": "s_820",
       "ce_year": 820,
       "dynasty": "唐",
-      "title": "元和中興後格局",
+      "title": "元和中興後·河隴歸吐蕃（DEM拓撲五方版）",
       "polity_feature_ids": [
-        "dem_755_tang_anxi"
+        "dem_820_POL:tang",
+        "dem_820_POL:tubo",
+        "dem_820_POL:huihe",
+        "dem_820_POL:nanzhao",
+        "dem_820_POL:bohai"
       ],
       "prev_snapshot_id": "s_763",
       "ghost_diff_meta": {
@@ -1200,9 +1233,12 @@
       "snapshot_id": "s_1415",
       "ce_year": 1415,
       "dynasty": "明",
-      "title": "永樂十三年·兩京十三省定型",
+      "title": "永樂十三年·兩京十三省與奴兒干（DEM拓撲四方版）",
       "polity_feature_ids": [
-        "dem_1415_ming_yongle"
+        "dem_1415_POL:ming",
+        "dem_1415_POL:tata",
+        "dem_1415_POL:wala",
+        "dem_1415_POL:wusizang"
       ],
       "prev_snapshot_id": "s_1402",
       "ghost_diff_meta": {
@@ -1217,9 +1253,12 @@
       "snapshot_id": "s_1449",
       "ce_year": 1449,
       "dynasty": "明",
-      "title": "土木堡之變",
+      "title": "土木堡之變·瓦剌南逼（DEM拓撲四方版）",
       "polity_feature_ids": [
-        "dem_1415_ming_yongle"
+        "dem_1449_POL:ming",
+        "dem_1449_POL:wala",
+        "dem_1449_POL:nvzhen",
+        "dem_1449_POL:wusizang"
       ],
       "prev_snapshot_id": "s_1415",
       "ghost_diff_meta": {
@@ -1236,7 +1275,10 @@
       "dynasty": "明",
       "title": "庚戌之變·九邊防線",
       "polity_feature_ids": [
-        "dem_1415_ming_yongle"
+        "dem_1449_POL:ming",
+        "dem_1449_POL:wala",
+        "dem_1449_POL:nvzhen",
+        "dem_1449_POL:wusizang"
       ],
       "prev_snapshot_id": "s_1449",
       "ghost_diff_meta": {
@@ -1251,9 +1293,13 @@
       "snapshot_id": "s_1618",
       "ce_year": 1618,
       "dynasty": "明",
-      "title": "薩爾滸前夕·後金興起",
+      "title": "薩爾滸前夕·後金興起（DEM拓撲五方版）",
       "polity_feature_ids": [
-        "dem_1415_ming_yongle"
+        "dem_1618_POL:ming",
+        "dem_1618_POL:later_jin",
+        "dem_1618_POL:chahar_mongol",
+        "dem_1618_POL:oirat_khalkha",
+        "dem_1618_POL:wusizang"
       ],
       "prev_snapshot_id": "s_1550",
       "ghost_diff_meta": {
@@ -1288,9 +1334,12 @@
       "snapshot_id": "s_1683",
       "ce_year": 1683,
       "dynasty": "清",
-      "title": "康熙平定台灣",
+      "title": "康熙平定台灣·設台灣府（DEM拓撲四方版）",
       "polity_feature_ids": [
-        "gb_dyn_清"
+        "dem_1683_POL:qing",
+        "dem_1683_POL:dzungar",
+        "dem_1683_POL:khalkha",
+        "dem_1683_POL:tibet_ganden"
       ],
       "prev_snapshot_id": "s_1644",
       "ghost_diff_meta": {
@@ -1307,9 +1356,10 @@
       "snapshot_id": "s_1759",
       "ce_year": 1759,
       "dynasty": "清",
-      "title": "乾隆平定新疆·全盛版圖",
+      "title": "乾隆平定新疆·清全盛版圖（DEM拓撲版）",
       "polity_feature_ids": [
-        "gb_dyn_清"
+        "dem_1759_POL:qing",
+        "dem_1759_POL:kazakh_steppe"
       ],
       "prev_snapshot_id": "s_1683",
       "ghost_diff_meta": {
@@ -1338,5 +1388,22 @@
       "province_layer_era": null
     }
   ],
-  "dem_upgraded_snapshots": 31
+  "dem_upgraded_snapshots": 41,
+  "fine_grained_dem_voronoi_slices": [
+    -214,
+    -119,
+    -60,
+    222,
+    669,
+    755,
+    820,
+    1004,
+    1126,
+    1141,
+    1415,
+    1449,
+    1618,
+    1683,
+    1759
+  ]
 }

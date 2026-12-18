@@ -30,17 +30,24 @@ def load_font(size):
                 pass
     return ImageFont.load_default()
 
+NO_LINE_START = set("？?!！。，、；：）》」』】…—·,.;:)]}")
+
 def wrap_by_px(draw: ImageDraw.ImageDraw, text: str, font, max_px: int):
-    """Exact pixel-width wrapping so ZERO characters ever clip at the right margin."""
+    """Exact pixel-width wrapping with CJK punctuation widow prevention (ZERO right-margin clip, ZERO orphan punctuation)."""
     lines, cur = [], ""
     for ch in (text or "").replace("\r", "").replace("\n", " "):
         cand = cur + ch
         if draw.textlength(cand, font=font) <= max_px:
             cur = cand
         else:
-            if cur:
-                lines.append(cur)
-            cur = ch
+            if ch in NO_LINE_START and len(cur) >= 2:
+                # Pull last character down with trailing punctuation so punctuation never sits orphaned on a new line
+                lines.append(cur[:-1])
+                cur = cur[-1] + ch
+            else:
+                if cur:
+                    lines.append(cur)
+                cur = ch
     if cur:
         lines.append(cur)
     return lines or [""]
@@ -150,7 +157,7 @@ def main():
     pc = geo["polity_context"]
     d.rectangle([0, footer_y, W, H], fill=(36, 28, 22))
     d.text((40, footer_y + 20), f"焦點：{rp['name']}（{rp['lon']:.2f}°E, {rp['lat']:.2f}°N）· 政權：{pc.get('place_polity_binding') or pc['dynasty']}（公元{pc['snapshot_year']}年快照）", fill=(238, 228, 208), font=f_small)
-    d.text((40, footer_y + 58), "來源：天下疆域 · 疆域為示意圖(narrative_only) · 數據 CC BY 4.0 / 代碼 MIT", fill=(186, 172, 148), font=f_small)
+    d.text((40, footer_y + 58), "來源：長河敘事地理 · 疆域為示意圖(narrative_only) · 數據 CC BY 4.0 / 代碼 MIT", fill=(186, 172, 148), font=f_small)
 
     out_png = out_dir / f"factcheck_9x16_{slug}.png"
     card.save(out_png)
@@ -168,6 +175,7 @@ def main():
     man_p = out_dir / f"factcheck_manifest_{slug}.json"
     man = {
         "schema": "historical_drama_factcheck_v1_1",
+        "license": "CC-BY-4.0",
         "code_license": "MIT",
         "data_license": "CC-BY-4.0",
         "card_id": slug,

@@ -1,11 +1,30 @@
 #!/usr/bin/env python3
 """
-Real Geometric Topology CI Gate (0.15 deg ray-casting overlap + DEM ocean-bleed +
-non-tautological negative tamper test + 52 provinces + 140 era-tagged rivers).
+Real Geometric Topology CI Gate (0.15 deg ray-casting overlap + DEM ocean-bleed across
+15 fine-grained DEM-Voronoi slices [Qin/Han/3K/Tang/Song/Ming/Qing]
++ non-tautological negative tamper test + 52 provinces + 140 era-tagged rivers).
 License: MIT
 """
 import copy, json, pathlib, sys
 import numpy as np
+
+FINE_SLICES = [
+    "dem_polity_bc214.geojson",
+    "dem_polity_bc119.geojson",
+    "dem_polity_bc60.geojson",
+    "dem_polity_222.geojson",
+    "dem_polity_669.geojson",
+    "dem_polity_755.geojson",
+    "dem_polity_820.geojson",
+    "dem_polity_1004.geojson",
+    "dem_polity_1126.geojson",
+    "dem_polity_1141.geojson",
+    "dem_polity_1415.geojson",
+    "dem_polity_1449.geojson",
+    "dem_polity_1618.geojson",
+    "dem_polity_1683.geojson",
+    "dem_polity_1759.geojson",
+]
 
 def _pts_in_ring(xs, ys, ring):
     inside = np.zeros(xs.shape, dtype=bool)
@@ -50,12 +69,19 @@ def main():
 
     errors = []
     geom_stats = {}
-    for fn in ["dem_polity_1004.geojson", "dem_polity_1126.geojson", "dem_polity_1141.geojson"]:
-        gj = json.loads((data_dir / fn).read_text(encoding="utf-8"))
+    for fn in FINE_SLICES:
+        fp = data_dir / fn
+        if not fp.exists():
+            errors.append(f"Missing slice: {fn}")
+            continue
+        gj = json.loads(fp.read_text(encoding="utf-8"))
         ov, oc = check_overlap_and_ocean(gj, lon_grid, lat_grid, ocean_mask)
-        geom_stats[fn] = {"overlap_cells": ov, "ocean_bleed_cells": oc}
+        geom_stats[fn] = {"polities": len(gj.get("features", [])), "overlap_cells": ov, "ocean_bleed_cells": oc}
         if ov > 0 or oc > 0:
             errors.append(f"{fn}: overlap={ov}, ocean_bleed={oc}")
+
+    if len(geom_stats) != 15:
+        errors.append(f"Expected 15 fine slices, got {len(geom_stats)}")
 
     # Negative tamper self-test
     tampered = copy.deepcopy(json.loads((data_dir / "dem_polity_1004.geojson").read_text(encoding="utf-8")))
@@ -78,7 +104,13 @@ def main():
     if len(prov.get("features", [])) != 52 or not all(f["properties"].get("era") for f in prov["features"]):
         errors.append("Provinces count/era check failed")
 
-    report = {"all_pass": len(errors) == 0, "geom_stats": geom_stats, "negative_tamper_overlap_cells": neg_ov, "errors": errors}
+    report = {
+        "all_pass": len(errors) == 0,
+        "fine_slices_checked": len(geom_stats),
+        "geom_stats": geom_stats,
+        "negative_tamper_overlap_cells": neg_ov,
+        "errors": errors,
+    }
     print(json.dumps(report, ensure_ascii=False, indent=2))
     sys.exit(0 if not errors else 1)
 

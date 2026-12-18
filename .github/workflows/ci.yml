@@ -1,4 +1,4 @@
-name: Tianxia Atlas Public Release CI
+name: Changhe Public Release CI
 on: [push, pull_request]
 jobs:
   verify:

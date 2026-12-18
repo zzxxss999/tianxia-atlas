@@ -6,14 +6,14 @@ Tianxia Atlas is a **historical narrative geography dataset and rendering toolki
 
 Given `(year, place)`, it resolves historical polity attribution, verifies historical coordinates, overlays the previous dynasty's "ghost" boundary, and renders 9:16 fact-check cards or 4K BT.709 camera-move shots in one command. Built for history creators, documentary editors, and open-source researchers. The data is commercially usable with attribution.
 
-> **Status**: `experimental` open release (L0 public layer, v0.6.0). Interfaces and data structures may change; updates are irregular. Data-error reports via Issues are welcome; no response-time guarantee.
+> **Status**: `experimental` open release (L0 public layer, `v0.8.0`). Interfaces and data structures may change; updates are irregular. Data-error reports via Issues are welcome; no response-time guarantee.
 
-## Core modules
+## Core modules (`v0.8.0`)
 
-1. **Zero-coordinate historical geography CLI (`tools/geo_query.py`)**: supports `--year`, `--place`, `--ghost-prev`, `--aspect`, `--render-png`, `--mount`; ships 64 historical snapshots (403 BCE – 1911 CE), 28 main-stem rivers × 5 eras = 140 era-sliced river geometries, 52 first-level administrative outlines, and a 0.15° DEM terrain base.
-2. **Offline interactive atlas (`viewer/index.html`)**: zero external CDN dependencies, URL deep links (`#year=&ghost=&hydro=&prov=`), opens directly in a browser.
-3. **9:16 fact-check card kit (`examples/creator_kit/`)**: pixel-level text wrapping, smoothed DEM base, bundled 0–13s editing-reference SRT tracks.
-4. **4K BT.709 camera-move bridge (`examples/filmkit_bridge/mount_to_filmkit.py`)**: reads a `--mount` JSON and outputs 3840×2160 `yuv420p` push-in MP4 with full `bt709`/`tv` VUI metadata, plus an interactive `film.html`.
+1. **Zero-coordinate historical geography CLI (`tools/geo_query.py`)**: supports `--year`, `--place`, `--ghost-prev`, `--aspect`, `--render-png`, `--mount`; ships **64 historical snapshots** (403 BCE – 1911 CE), **98 polity features**, **15 fine-grained 0.15° DEM-Voronoi multi-polity slices** (Qin `-214`, Western Han `-119/-60`, Three Kingdoms `222`, Tang `669/755/820`, Song `1004/1126/1141`, Ming `1415/1449/1618`, Qing `1683/1759`), **2,081 audited place coordinates**, 28 main-stem rivers × 5 eras = 140 era-sliced river geometries, 52 first-level administrative outlines, and a 0.15° DEM terrain base.
+2. **Offline interactive atlas (`viewer/index.html`)**: zero external CDN dependencies, URL deep links (`#year=&ghost=&hydro=&prov=`) with live `hashchange` handling, and 15 era jump chips; opens directly in a browser.
+3. **9:16 fact-check card kit (`examples/creator_kit/`)**: pixel-level text wrapping with punctuation widow prevention, smoothed DEM base, bundled 0–13s editing-reference SRT tracks.
+4. **4K BT.709 camera-move bridge (`examples/filmkit_bridge/mount_to_filmkit.py`)**: reads a `--mount` JSON (defaults to `examples/example_mount_1004_chanyuan.json`) and outputs 3840×2160 `yuv420p` push-in MP4 with full `bt709`/`tv` VUI metadata, plus an interactive `film.html`.
 
 ## Quickstart
 
@@ -25,20 +25,23 @@ python -B tools/verify_public_release.py
 
 ## Reproducible examples
 
-Two 9:16 fact-check cards — the Chanyuan Covenant (1004) and the Jingkang Incident (1126) — whose commands reproduce the bundled outputs exactly:
+Five 9:16 fact-check cards — An Lushan Eve (755), Chanyuan Covenant (1004), Jingkang Incident (1126), Tumu Crisis (1449), and Battle of Fushun (1618) — whose commands reproduce the bundled outputs:
 
 ```bash
+python -B examples/creator_kit/drama_factcheck_card.py --input examples/creator_kit/templates/sample_factcheck_anshi_755.json --out-dir examples/creator_kit/outputs
 python -B examples/creator_kit/drama_factcheck_card.py --input examples/creator_kit/templates/sample_factcheck_chanyuan_1004.json --out-dir examples/creator_kit/outputs
 python -B examples/creator_kit/drama_factcheck_card.py --input examples/creator_kit/templates/sample_factcheck_jingkang_1126.json --out-dir examples/creator_kit/outputs
+python -B examples/creator_kit/drama_factcheck_card.py --input examples/creator_kit/templates/sample_factcheck_tumu_1449.json --out-dir examples/creator_kit/outputs
+python -B examples/creator_kit/drama_factcheck_card.py --input examples/creator_kit/templates/sample_factcheck_fushun_1618.json --out-dir examples/creator_kit/outputs
 ```
 
-Outputs: `examples/creator_kit/outputs/factcheck_9x16_chanyuan_1004.png` and `examples/creator_kit/outputs/factcheck_9x16_jingkang_1126.png`; three generic mount examples: `examples/example_mount_1004_chanyuan.json`, `example_mount_1126_kaifeng.json`, `example_mount_1141_hangzhou.json`.
+Outputs: `examples/creator_kit/outputs/factcheck_9x16_*.png`; six generic mount presets: `examples/example_mount_755_changan.json`, `example_mount_1004_chanyuan.json`, `example_mount_1126_kaifeng.json`, `example_mount_1141_hangzhou.json`, `example_mount_1449_datong.json`, and `example_mount_1618_liaoyang.json`.
 
 ## Data and quality gates
 
 - **Coordinate precision (`precision_class`)**: `A_curated` coordinates are verified and assertable; `B_narrative_*` entries and all polity polygons are the `narrative_only=true` illustration layer.
-- **`tools/topology_ci_gate.py`**: pixel-level zero-overlap / zero-sea-overflow checks on the 1004 / 1126 / 1141 fine-grained 0.15° DEM-Voronoi slices (including a 36-pixel negative-tamper self-test); remaining snapshots are macro illustration polygons.
-- **`tools/verify_public_release.py`**: scans all non-binary files (including extensionless and `.0` license files) for local paths, private IPs, JSON/GeoJSON license consistency (`CC-BY-4.0`), table schemas, and a render smoke test.
+- **`tools/topology_ci_gate.py`**: pixel-level zero-overlap / zero-sea-overflow checks across all 15 fine-grained 0.15° DEM-Voronoi slices (including a 36-pixel negative-tamper self-test); remaining snapshots are macro illustration polygons.
+- **`tools/verify_public_release.py`**: scans all non-binary files (including `SHA256SUMS.txt`, extensionless and `.0` license files) plus PNG/NPZ metadata, runs isolated per-rule negative injection self-tests, enforces mandatory `CC-BY-4.0` license fields on all JSON/GeoJSON files, verifies 98 feature IDs, and smoke-tests all 5 fact-check cards and all 6 4K push-in mount presets for zero label overlap and zero edge clipping.
 - Data sources and composition: see `DATA_PROVENANCE.md`.
 
 ## License and attribution
